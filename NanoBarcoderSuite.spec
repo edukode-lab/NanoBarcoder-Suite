@@ -45,7 +45,7 @@ excluded = ['PIL', 'PIL.Image', 'Pillow']
 excluded += ['pandas']
 
 a = Analysis(
-    ['ONTbarcoder3.py'],
+    ['NanoBarcoderSuite.py'],
     pathex=['.'],
     binaries=[],
     datas=[],
@@ -67,7 +67,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='ONTbarcoder3',
+    name='NanoBarcoderSuite',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -89,12 +89,12 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name='ONTbarcoder3',
+    name='NanoBarcoderSuite',
 )
 
 # Copy _mafftfiles next to the .exe (same level as _internal), not inside it.
 # The app resolves paths via os.path.dirname(sys.executable), so it must live here.
-_dist_root = os.path.join(DISTPATH, 'ONTbarcoder3')
+_dist_root = os.path.join(DISTPATH, 'NanoBarcoderSuite')
 
 # Both MAFFT binaries live in the repository (the Linux build shares these
 # sources), so the one for the other platform is skipped here.
@@ -116,7 +116,7 @@ shutil.copy(os.path.join(SPECPATH, 'icon.ico'), os.path.join(_dist_root, 'icon.i
 # API key (_profiles/blast_config.json), which must not end up in a build.
 _profiles_dst = os.path.join(_dist_root, '_profiles')
 os.makedirs(_profiles_dst, exist_ok=True)
-for _fname in ('ontbarcoder_batch.cfg', 'ontbarcoder_batch_combos.cfg',
+for _fname in ('nanobarcoder_batch.cfg', 'nanobarcoder_batch_combos.cfg',
                'blast_config.example.json'):
     _fsrc = os.path.join(SPECPATH, '_profiles', _fname)
     if os.path.exists(_fsrc):

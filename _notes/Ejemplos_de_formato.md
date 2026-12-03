@@ -54,7 +54,7 @@ Inline code with `backticks`.
 ```
 # Example sequence or command
 ATGCGTACGTTAGCATCG
-python ONTbarcoder3.py
+python NanoBarcoderSuite.py
 ```
 
 ## Table

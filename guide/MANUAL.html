@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ONTbarcoder 3.7.1 — User Manual</title>
+<title>NanoBarcoder Suite 1.0.0 — User Manual</title>
 <style>
   :root{
     --blue:#185FA5; --blue-mid:#378ADD; --blue-lt:#E6F1FB;
@@ -112,8 +112,8 @@
 
 <aside id="sidebar">
   <div class="brand">
-    <h1>ONTbarcoder</h1>
-    <span class="ver">v3.7.1 — User Manual</span>
+    <h1>NanoBarcoder Suite</h1>
+    <span class="ver">v1.0.0 — User Manual</span>
   </div>
   <nav>
     <div class="sec">Getting started</div>
@@ -186,13 +186,13 @@
 <!-- ════════════════════════════════════════════════════ -->
 <h2 id="intro">1. Introduction</h2>
 <p class="lead">
-ONTbarcoder is a desktop application for <b>demultiplexing</b> and <b>consensus barcode
+NanoBarcoder Suite is a desktop application for <b>demultiplexing</b> and <b>consensus barcode
 reconstruction</b> from Oxford Nanopore Technologies (ONT) reads tagged with dual DNA
 barcodes (tags). It turns a raw FASTQ file and a demultiplexing sheet into validated,
 specimen-level barcode sequences — with no command line required.
 </p>
 <p>
-Version 3.x preserves the algorithmic logic of ONTbarcoder 2.0 (Srivathsan <i>et al.</i>,
+NanoBarcoder Suite (formerly distributed as "ONTbarcoder v3") preserves the algorithmic logic of ONTbarcoder 2.0 (Srivathsan <i>et al.</i>,
 2024) while adding a redesigned graphical interface, deterministic multiprocessing, a
 real-time (live sequencing) mode, a non-coding marker mode, and a set of integrated utilities
 (FASTA comparison, FASTA tools, a FASTQ inspector, an NCBI BLAST client — live search or
@@ -223,9 +223,9 @@ barcoding. It documents every parameter, each pipeline phase, and all output fil
 (onedir). No Python installation is required.</p>
 <ol>
   <li>Unzip the distribution archive.</li>
-  <li>Keep the folder layout intact — <code>ONTbarcoder3.exe</code> must remain next to the
+  <li>Keep the folder layout intact — <code>NanoBarcoderSuite.exe</code> must remain next to the
       <code>_internal</code> folder and the <code>_mafftfiles</code> folder.</li>
-  <li>Double-click <code>ONTbarcoder3.exe</code>.</li>
+  <li>Double-click <code>NanoBarcoderSuite.exe</code>.</li>
 </ol>
 
 <div class="warn">
@@ -247,12 +247,12 @@ your user account has write permission. This is the single most common cause of 
 </ul>
 
 <h3>2.2 Running from source</h3>
-<p>For development or non-Windows platforms, run <code>ONTbarcoder3.py</code> with Python
+<p>For development or non-Windows platforms, run <code>NanoBarcoderSuite.py</code> with Python
 3.10+ and the following dependencies:</p>
 <pre><span class="c"># core dependencies</span>
 pip install PyQt5 biopython edlib xlsxwriter openpyxl
-<span class="c"># the _mafftfiles/ folder must sit at the project root (next to ONTbarcoder3.py)</span>
-python ONTbarcoder3.py</pre>
+<span class="c"># the _mafftfiles/ folder must sit at the project root (next to NanoBarcoderSuite.py)</span>
+python NanoBarcoderSuite.py</pre>
 <table>
   <tr><th>Dependency</th><th>Purpose</th></tr>
   <tr><td>PyQt5</td><td>Graphical interface</td></tr>
@@ -269,7 +269,7 @@ compatibility with saved profiles, <code>.cfg</code> files or outputs; MINOR add
 PATCH contains fixes and small adjustments. Every published change raises at least the PATCH
 number, so two copies with the same version are always identical. The installed version is
 shown in the top bar and in <b>About</b>.</p>
-<p>A few seconds after start-up ONTbarcoder checks GitHub for a newer release (in the
+<p>A few seconds after start-up NanoBarcoder Suite checks GitHub for a newer release (in the
 background; nothing is sent besides the request itself, and no connection simply means no
 notice). Only releases that include the package for your system count (<code>_win.zip</code> on
 Windows, <code>_linux.tar.gz</code> on Linux), so a release published for one system first does not
@@ -422,17 +422,17 @@ panel (<b>RT Charts</b>) appears in this mode.</p>
 <table>
   <tr><th>Basecalling mode</th><th>What you provide</th></tr>
   <tr><td><b>MinKNOW performing basecalling</b></td>
-      <td>The MinKNOW output folder where <code>.fastq</code> files are written. ONTbarcoder
+      <td>The MinKNOW output folder where <code>.fastq</code> files are written. NanoBarcoder Suite
           watches this folder. (run mode 2)</td></tr>
   <tr><td><b>Use Dorado for basecalling</b></td>
       <td>The path to the Dorado executable, a model (<code>sup@latest</code>,
           <code>hac@latest</code> or <code>fast@latest</code>), and the input folder
-          containing POD5/FAST5 signal files. ONTbarcoder drives Dorado to emit FASTQ.
+          containing POD5/FAST5 signal files. NanoBarcoder Suite drives Dorado to emit FASTQ.
           (run mode 3)</td></tr>
 </table>
 <div class="warn">
 <b>Dorado requires an NVIDIA GPU</b>
-Before starting, ONTbarcoder checks for a CUDA-capable NVIDIA GPU (via <code>nvidia-smi</code>).
+Before starting, NanoBarcoder Suite checks for a CUDA-capable NVIDIA GPU (via <code>nvidia-smi</code>).
 If none is found, the analysis is aborted immediately with
 <i>"Dorado requires an NVIDIA GPU with CUDA. Analysis aborted."</i> If your machine has no
 GPU, basecall with MinKNOW or a separate Dorado install first, then use the
@@ -1358,7 +1358,7 @@ group), or each dropped file/folder when several are dropped together. It shows 
 glance which barcode under-performed. The PDF export includes the same table.</p>
 
 <h2 id="util-blast">13. Utility — BLAST</h2>
-<p>The BLAST utility has two tabs, for the two ways of getting NCBI hits into ONTbarcoder:
+<p>The BLAST utility has two tabs, for the two ways of getting NCBI hits into NanoBarcoder Suite:
 submit sequences directly to NCBI (<b>BLAST API Search</b>), or parse a Hit Table already
 downloaded from the BLAST website (<b>BLAST web results</b>) — useful when NCBI has throttled
 this IP's search traffic, since it does not submit a new search. Both tabs write the same kind
@@ -2244,7 +2244,7 @@ for the taxonomy columns (<code>Phylum</code> … <code>Species</code>).</p>
 <!-- ════════════════════════════════════════════════════ -->
 <h2 id="util-notes">16. Utility — Notes</h2>
 <p>A lightweight, file-based Markdown notebook built into the app — a place to keep
-run-specific observations, protocols or lab notes without leaving ONTbarcoder. Open it
+run-specific observations, protocols or lab notes without leaving NanoBarcoder Suite. Open it
 from the <b>Notes</b> item in the <b>Utilities</b> tab of the sidebar.</p>
 
 <figure class="">
@@ -2327,7 +2327,7 @@ parameters only needs 3 lines, not a copy of every setting:</p>
 resolve_mixed.min_secondary_frac = 20, 15, 10
 resolve_mixed.tolerance          = 10, 9, 8, 7, 6, 5</pre>
 <p>Open <b>Config file format</b> in the panel and click <b>Create example (grid)</b> to save a
-copy of <code>_profiles/ontbarcoder_batch.cfg</code> (the save dialog opens in
+copy of <code>_profiles/nanobarcoder_batch.cfg</code> (the save dialog opens in
 <code>_profiles/</code> as <code>my_batch.cfg</code>, so the shipped template is never
 overwritten; <b>Browse…</b> opens there too). The panel then offers to load it and open it in
 your text editor; edits saved there are picked up when the sweep starts. It is a fully
@@ -2362,7 +2362,7 @@ run numbering, <code>batch_run_summary.tsv</code>, the deduplicated FASTA — wo
 the same regardless of which shape produced the combinations. <code>sweep_config.log</code>
 records the combination list directly instead of a per-key value list in this case.</p>
 <p><b>Create example (combo list)</b>, next to it, writes out
-<code>_profiles/ontbarcoder_batch_combos.cfg</code> — kept as a separate file from the
+<code>_profiles/nanobarcoder_batch_combos.cfg</code> — kept as a separate file from the
 grid template above rather than a second section inside it, since the two shapes are
 mutually exclusive per batch and mixing both examples in one file invites copying the
 wrong block by accident. Its example combinations are illustrative only, ready to
@@ -2701,12 +2701,12 @@ forced to a single internal thread). Optimal concurrency therefore tracks the nu
       <td>A background step of the pipeline failed (e.g. a file locked by an antivirus or
           OneDrive, or a malformed input). The error is shown in red in the log, the run is
           stopped cleanly and partial results are saved; the full traceback goes to
-          <code>ONTbarcoder_crash.log</code> in your home folder.</td></tr>
+          <code>NanoBarcoderSuite_crash.log</code> in your home folder.</td></tr>
   <tr><td>Demultiplexing file: "line N … needs at least 3 columns"</td>
       <td>That row has a sample name but is missing its tags. Fix or delete the row in the
           CSV. See <a href="#inputs">§4.2</a>.</td></tr>
   <tr><td>Application crashes</td>
-      <td>A crash log is written to <code>ONTbarcoder_crash.log</code> in your home folder
+      <td>A crash log is written to <code>NanoBarcoderSuite_crash.log</code> in your home folder
           (<code>%USERPROFILE%</code>). Include it when reporting issues.</td></tr>
 </table>
 
@@ -2714,8 +2714,8 @@ forced to a single internal thread). Optimal concurrency therefore tracks the nu
 <h2 id="credits">20. Credits &amp; citation</h2>
 <p><b>Original software:</b> Amrita Srivathsan, V. Feng, D. Suárez, B. Emerson &amp;
 R. Meier.</p>
-<p><b>Version 3 development:</b> Eduardo Tovar Luque · Instituto Humboldt (2026).</p>
-<p>If you use ONTbarcoder, please cite:</p>
+<p><b>NanoBarcoder Suite development:</b> Eduardo Tovar Luque · Instituto Humboldt (2026).</p>
+<p>NanoBarcoder Suite is not an official release of NanoBarcoder Suite. If you use it, please also cite the original software:</p>
 <blockquote>
 Srivathsan <i>et al.</i> (2024). ONTbarcoder 2.0: rapid species discovery and
 identification with real-time barcoding facilitated by Oxford Nanopore R10.4.
@@ -2728,7 +2728,7 @@ identification with real-time barcoding facilitated by Oxford Nanopore R10.4.
 </main>
 
 <footer>
-ONTbarcoder 3.7.1 — User Manual · Generated for the research community ·
+NanoBarcoder Suite 1.0.0 — User Manual · Generated for the research community ·
 Defaults shown are tuned for the 658&nbsp;bp COI barcode.
 </footer>
 

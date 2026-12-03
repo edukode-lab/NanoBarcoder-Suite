@@ -20,10 +20,10 @@ from .fasta_tools import _DragDropLineEdit
 WARN_COMBO_THRESHOLD = 15
 
 # The full, self-documenting template — every parameter, its default,
-# accepted range and an example — lives in _profiles/ontbarcoder_batch.cfg
+# accepted range and an example — lives in _profiles/nanobarcoder_batch.cfg
 # (single source of truth, also readable/editable outside the app). This is
 # only the fallback used if that file is ever missing from the install.
-_EXAMPLE_CFG_FALLBACK = """# ontbarcoder_batch.cfg - one parameter per line, values separated by commas.
+_EXAMPLE_CFG_FALLBACK = """# nanobarcoder_batch.cfg - one parameter per line, values separated by commas.
 # Blank lines and lines starting with # are ignored.
 # A parameter not listed here keeps its current value from the Parameters panel.
 # "Detect intra-sample sequence variants" percentages use the SAME 0-100 scale
@@ -42,7 +42,7 @@ resolve_mixed.tolerance          = 10, 9, 8, 7, 6, 5
 _EXAMPLE_COMBOS_CFG_FALLBACK = """# combos
 # One FULL combination per line: key=value, key=value, ... — e.g. a row
 # copied from a previous batch_run_summary.tsv's Parameters column.
-# See _profiles/ontbarcoder_batch_combos.cfg for the full explanation.
+# See _profiles/nanobarcoder_batch_combos.cfg for the full explanation.
 
 consfreqfixed=0.30, resolve_mixed.min_secondary_frac=20, resolve_mixed.tolerance=10
 consfreqfixed=0.40, resolve_mixed.min_secondary_frac=15, resolve_mixed.tolerance=7
@@ -51,11 +51,11 @@ consfreqfixed=0.50, resolve_mixed.min_secondary_frac=10, resolve_mixed.tolerance
 
 
 def _example_cfg_path() -> str:
-    return os.path.join(_get_base_dir(), "_profiles", "ontbarcoder_batch.cfg")
+    return os.path.join(_get_base_dir(), "_profiles", "nanobarcoder_batch.cfg")
 
 
 def _example_combos_cfg_path() -> str:
-    return os.path.join(_get_base_dir(), "_profiles", "ontbarcoder_batch_combos.cfg")
+    return os.path.join(_get_base_dir(), "_profiles", "nanobarcoder_batch_combos.cfg")
 
 
 def _is_run_folder(path: str) -> bool:

@@ -2892,8 +2892,8 @@ class _BlastWorker(QtCore.QThread):
     _BLAST_URL    = "https://blast.ncbi.nlm.nih.gov/blast/Blast.cgi"
     # NCBI asks every client to identify itself; unidentified traffic is the
     # first to be throttled when their servers are busy.
-    _NCBI_TOOL    = "ONTbarcoder3"
-    _USER_AGENT   = "ONTbarcoder3 (NCBI E-utilities client)"
+    _NCBI_TOOL    = "NanoBarcoderSuite"
+    _USER_AGENT   = "NanoBarcoderSuite (NCBI E-utilities client)"
     _MAX_RETRY    = 50   # HTTP-level retries inside _http_get / _http_post
     # A BLAST job is not a request that "fails after N retries": it is a queued
     # search that takes as long as it takes. A batch of 50 sequences against

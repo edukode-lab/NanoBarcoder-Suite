@@ -1,4 +1,4 @@
-"""Parameter-sweep engine for ONTbarcoder3: parses a plain-text grid config,
+"""Parameter-sweep engine for NanoBarcoderSuite: parses a plain-text grid config,
 expands it into a Cartesian product of parameter combinations, applies each
 combination on top of the analysis's base parameters, and — once every
 combination has been run — deduplicates the consensus_filtered.fa produced by
@@ -6,7 +6,7 @@ each run folder into a single FASTA with one entry per distinct sequence per
 sample.
 
 No Qt/PyQt import here on purpose: this module is orchestrated by the GUI
-(ONTbarcoder3.py / batch_sweep_panel.py) but stays independently testable.
+(NanoBarcoderSuite.py / batch_sweep_panel.py) but stays independently testable.
 """
 from __future__ import annotations
 import os
@@ -75,7 +75,7 @@ PARAM_SPECS: Dict[str, tuple] = {
 # which reads pass the length/quality filter and how tags/primers are
 # matched. Every other sweepable key only affects phase 2a/2b/3 (consensus
 # calling), so when two consecutive combinations agree on all of these,
-# ONTbarcoder3._run_next_batch_combo() reuses the previous combination's
+# NanoBarcoderSuite._run_next_batch_combo() reuses the previous combination's
 # "demultiplexed" output instead of re-running demultiplexing from scratch.
 PHASE1_PARAM_KEYS: Tuple[str, ...] = (
     "minlen", "explen", "demlen", "minq", "tagmm",

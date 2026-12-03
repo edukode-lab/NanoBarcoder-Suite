@@ -1,4 +1,4 @@
-ONTbarcoder 3.3b — MANUAL.html screenshots
+NanoBarcoder Suite — MANUAL.html screenshots
 ===========================================
 
 Put your screenshots in THIS folder, using EXACTLY the filenames below.

@@ -1,6 +1,8 @@
 # Changelog
 
-All notable changes to this fork of **ONTbarcoder** are documented here.
+All notable changes to **NanoBarcoder Suite** (a fork of **ONTbarcoder**,
+formerly distributed as "ONTbarcoder v3") are documented here.
+Entries before 1.0.0 use the former "ONTbarcoder v3" numbering and file names.
 
 This project is a derivative work of **ONTbarcoder 2.0** by Srivathsan, Feng,
 Suárez, Emerson & Meier (Srivathsan et al. 2024, *Cladistics* 40: 192–203,
@@ -13,11 +15,55 @@ repository):
 | `original/ONTbarcoder2.py`           | Monolithic PyQt5 GUI (~7 000 lines)    |
 | `original/ONTbarcoder_multiprocessing.py` | Worker/pipeline module (~4 200 lines, Python 2) |
 
-Versions follow **MAJOR.MINOR.PATCH** from 3.5.0 on (MAJOR: incompatible
+Versions follow **MAJOR.MINOR.PATCH** (from 3.5.0 on in the former numbering) (MAJOR: incompatible
 changes to profiles, `.cfg` files or outputs; MINOR: new features; PATCH:
 fixes and small adjustments). Earlier releases used `X.Yb` tags.
 
 ---
+
+## [1.0.0] — 2026-12-02
+
+First release under the name **NanoBarcoder Suite** (formerly distributed as
+"ONTbarcoder v3"). Renamed to avoid confusion with the original ONTbarcoder
+project. **Functionally equivalent to the former v3.7.1**; no change to the
+barcode-calling algorithm or to the results.
+
+> NanoBarcoder Suite is an independent derivative of ONTbarcoder 2.x
+> (Srivathsan et al. 2024). It is not an official release of the original
+> software and is not endorsed by its authors.
+
+### Version equivalence
+
+| NanoBarcoder Suite | Formerly                |
+| ------------------ | ----------------------- |
+| 1.0.0              | ONTbarcoder v3.7.1      |
+
+The releases `v3.1b` … `v3.7.1` remain available as *legacy* pre-releases.
+Version numbers restart at 1.0.0 and follow SemVer.
+
+### Changed
+- **Name:** ONTbarcoder → **NanoBarcoder Suite** in the window title, top bar,
+  About dialog (which now states that this is not an official release),
+  reports, logs, manual and documentation.
+- **Files:** `ONTbarcoder3.py` → `NanoBarcoderSuite.py`; `ONTbarcoder3.spec` /
+  `ONTbarcoder3_linux.spec` → `NanoBarcoderSuite.spec` /
+  `NanoBarcoderSuite_linux.spec`; `linux/ONTbarcoder3.desktop.in` →
+  `linux/NanoBarcoderSuite.desktop.in`; the executable and the release assets
+  are now `NanoBarcoderSuite` / `NanoBarcoderSuite_win.zip` /
+  `NanoBarcoderSuite_linux.tar.gz`; the Linux command is `nanobarcodersuite`.
+- **Example profiles:** `_profiles/ontbarcoder_batch.cfg` and
+  `ontbarcoder_batch_combos.cfg` → `nanobarcoder_batch.cfg` and
+  `nanobarcoder_batch_combos.cfg` (the format is unchanged; existing `.cfg`
+  files of your own keep working).
+- **User files:** the crash log is now `~/NanoBarcoderSuite_crash.log`, the
+  language file `~/.nanobarcodersuite_lang.json` and the Linux launcher log
+  `~/.local/state/NanoBarcoderSuite/launcher.log`. Application settings (theme,
+  window options, update check) are stored under a new name, so they are reset
+  once on first launch.
+- **Update check:** points to the renamed repository
+  (`edukode-lab/NanoBarcoder-Suite`) and the new `1.x` numbering.
+  Installations of the former `v3.x` do not see 1.0.0 as an update; download
+  it from the Releases page.
 
 ## [3.7.1] — 2026-10-08
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Shared utilities, constants, and base widgets for ONTbarcoder3."""
+"""Shared utilities, constants, and base widgets for NanoBarcoderSuite."""
 from __future__ import annotations
 import sys
 import os
@@ -26,7 +26,7 @@ def _profiles_dir() -> str:
 
 # ── i18n ──────────────────────────────────────────────────────────────────────
 
-_LANG_CONFIG = os.path.join(os.path.expanduser("~"), ".ontbarcoder_lang.json")
+_LANG_CONFIG = os.path.join(os.path.expanduser("~"), ".nanobarcodersuite_lang.json")
 
 def _load_lang():
     try:

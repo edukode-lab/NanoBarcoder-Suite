@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Build a distributable Linux bundle of ONTbarcoder3 with PyInstaller.
+# Build a distributable Linux bundle of NanoBarcoderSuite with PyInstaller.
 #
 # Run this ON the Ubuntu/Linux machine (PyInstaller does NOT cross-compile —
 # the disttbfast binary and the produced executable are Linux ELF files).
@@ -8,8 +8,8 @@
 #   chmod +x build_linux.sh
 #   ./build_linux.sh
 #
-# Result:  dist/ONTbarcoder3/             -> self-contained folder, run ./launch.sh
-#          dist/ONTbarcoder3_linux.tar.gz -> the same folder, ready to ship
+# Result:  dist/NanoBarcoderSuite/             -> self-contained folder, run ./launch.sh
+#          dist/NanoBarcoderSuite_linux.tar.gz -> the same folder, ready to ship
 #                                             (matches the GitHub Release asset name)
 #
 # ---------------------------------------------------------------------------
@@ -29,7 +29,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP="ONTbarcoder3"
+APP="NanoBarcoderSuite"
 VENV=".build-venv"
 
 echo "==> [1/7] Python virtual environment"
@@ -77,7 +77,7 @@ rm -f "$DIST/_mafftfiles/disttbfast.exe"
 # because it can hold a real, locally-configured NCBI API key
 # (_profiles/blast_config.json), which must not end up in a build.
 mkdir -p "$DIST/_profiles"
-for f in ontbarcoder_batch.cfg ontbarcoder_batch_combos.cfg blast_config.example.json; do
+for f in nanobarcoder_batch.cfg nanobarcoder_batch_combos.cfg blast_config.example.json; do
     [ -f "_profiles/$f" ] && cp "_profiles/$f" "$DIST/_profiles/"
 done
 [ -d _notes ]    && cp -r _notes    "$DIST/"
@@ -89,7 +89,7 @@ echo "==> [5/7] Install the Linux launcher and desktop integration"
 cp linux/launch.sh              "$DIST/"
 cp linux/install.sh             "$DIST/"
 cp linux/icon.svg               "$DIST/"
-cp linux/ONTbarcoder3.desktop.in "$DIST/"
+cp linux/NanoBarcoderSuite.desktop.in "$DIST/"
 [ -f linux/README-LINUX.md ] && cp linux/README-LINUX.md "$DIST/README.md"
 
 # Guard against CRLF sneaking in from a Windows checkout — a shell script with

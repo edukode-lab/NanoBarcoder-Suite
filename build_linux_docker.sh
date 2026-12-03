@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Build the ONTbarcoder3 Linux bundle inside a container running an OLD Ubuntu,
+# Build the NanoBarcoderSuite Linux bundle inside a container running an OLD Ubuntu,
 # so the result also runs on newer ones.
 #
 # Why: glibc is backward compatible but never forward compatible.  A bundle
@@ -61,5 +61,5 @@ if [ "$ENGINE" = "docker" ] && [ -d dist ]; then
 fi
 
 echo
-echo "Done.  dist/ONTbarcoder3_linux.tar.gz was built against Ubuntu $UBUNTU_VERSION,"
+echo "Done.  dist/NanoBarcoderSuite_linux.tar.gz was built against Ubuntu $UBUNTU_VERSION,"
 echo "so it runs on Ubuntu $UBUNTU_VERSION and every newer release."

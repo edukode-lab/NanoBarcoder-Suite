@@ -1,20 +1,27 @@
-# ONTbarcoder v3
+# NanoBarcoder Suite
 
 Desktop tool for demultiplexing and analysis of **Oxford Nanopore (ONT)** reads
 using DNA barcodes.
 
-This is a fork / version-3 rewrite of **ONTbarcoder 2.0**
+This is a fork / Python 3 rewrite of **ONTbarcoder 2.0**
 (Srivathsan et al. 2024, *Cladistics* 40: 192–203,
 <https://doi.org/10.1111/cla.12566>). The barcode-calling algorithm is unchanged;
-version 3 rebuilds the interface, ports the pipeline to Python 3 with
+this fork rebuilds the interface, ports the pipeline to Python 3 with
 deterministic multiprocessing, and adds a set of analysis tools (FASTA
 Compare, FASTA Tools, FASTQ Inspector, BLAST, Best Sequence, Notes, Parameter
 Sweep) plus a non-coding marker mode.
 
+**NanoBarcoder Suite is an independent derivative of ONTbarcoder 2.x. It is not an official release of the original software and is not endorsed by its authors.** It was previously distributed as "ONTbarcoder v3" (releases `v3.1b` – `v3.7.1`); it was renamed to avoid confusion with the original project.
+
 See [`CHANGELOG.md`](CHANGELOG.md) for the full list of differences from the
 original.
 
-## What's new in 3.7.1
+## What's new in 1.0.0
+
+First release under the name **NanoBarcoder Suite**. Functionally equivalent to the
+former *ONTbarcoder v3.7.1*; only the name, file names and documentation change
+(see the [migration notes](CHANGELOG.md)). What 3.7.1 added:
+
 
 - **Help icons:** a **?** next to each panel's title opens the matching section
   of the manual.
@@ -26,7 +33,7 @@ original.
   columns.
 - The sidebar tabs remember their last panel.
 
-## What's new in 3.7.0
+## Earlier (former v3.7.0)
 
 - **BLAST results workbook** with a **Summary** sheet (input files, reference,
   parameters, sequences per file and how many were identified to species,
@@ -65,10 +72,10 @@ Python install needed:
 
 | Platform | Asset                        |
 | -------- | ---------------------------- |
-| Windows  | `ONTbarcoder3_win.zip`       |
-| Linux    | `ONTbarcoder3_linux.tar.gz`  |
+| Windows  | `NanoBarcoderSuite_win.zip`       |
+| Linux    | `NanoBarcoderSuite_linux.tar.gz`  |
 
-Unpack and run the `ONTbarcoder3` executable.
+Unpack and run the `NanoBarcoderSuite` executable.
 
 ## Running from source
 
@@ -76,7 +83,7 @@ Unpack and run the `ONTbarcoder3` executable.
 python -m venv .venv
 # Windows: .venv\Scripts\activate    |    Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-python ONTbarcoder3.py
+python NanoBarcoderSuite.py
 ```
 
 Requires Python 3.11+ (tested on 3.13). For real-time barcoding you also need
@@ -85,7 +92,7 @@ Requires Python 3.11+ (tested on 3.13). For real-time barcoding you also need
 ## Project layout
 
 ```
-ONTbarcoder3.py          Main application / GUI
+NanoBarcoderSuite.py          Main application / GUI
 _utilities/              Worker pipeline + tool panels
   pipeline.py            Deterministic multiprocessing worker pipeline
   batch_sweep.py / batch_sweep_panel.py / best_seq_panel.py /
@@ -98,15 +105,15 @@ _notes/                  Markdown notes shown in the Notes panel
 guide/                   User manual (HTML) + screenshots
 icon.ico                 Application icon
 
-ONTbarcoder3.spec        PyInstaller recipe — Windows
-ONTbarcoder3_linux.spec  PyInstaller recipe — Linux
+NanoBarcoderSuite.spec        PyInstaller recipe — Windows
+NanoBarcoderSuite_linux.spec  PyInstaller recipe — Linux
 build_linux.sh           Linux build driver (runs PyInstaller, assembles the
-                         bundle, produces dist/ONTbarcoder3_linux.tar.gz)
+                         bundle, produces dist/NanoBarcoderSuite_linux.tar.gz)
 build_linux_docker.sh    Same build inside a manylinux container
 linux/                   Linux packaging assets
   launch.sh              Launcher: checks the Qt/xcb prerequisites first
   install.sh             Desktop-entry installer
-  icon.svg / ONTbarcoder3.desktop.in
+  icon.svg / NanoBarcoderSuite.desktop.in
 ```
 
 ## Building the executables
@@ -117,10 +124,10 @@ Build each one on its own platform — PyInstaller does not cross-compile.
 
 ```bash
 # Windows
-pyinstaller ONTbarcoder3.spec          # -> dist/ONTbarcoder3/
+pyinstaller NanoBarcoderSuite.spec          # -> dist/NanoBarcoderSuite/
 
 # Linux
-./build_linux.sh                       # -> dist/ONTbarcoder3_linux.tar.gz
+./build_linux.sh                       # -> dist/NanoBarcoderSuite_linux.tar.gz
 ```
 
 The specs collect the whole `_utilities` package rather than listing panels one
@@ -131,9 +138,13 @@ by one, so a newly added panel cannot be silently left out of the bundle.
 
 - **Original software:** Amrita Srivathsan, V. Feng, D. Suárez, B. Emerson &
   R. Meier — *ONTbarcoder 2.0*.
-- **Version 3 development:** Eduardo Tovar Luque — Instituto Humboldt, 2026.
+- **NanoBarcoder Suite development:** Eduardo Tovar Luque — Instituto Humboldt, 2026.
 
 ## License
 
 Licensed under the **GNU General Public License v3.0** — see [`LICENSE`](LICENSE).
-As a derivative of ONTbarcoder 2.0, this fork keeps the upstream copyleft terms.
+As a derivative of ONTbarcoder 2.0, NanoBarcoder Suite keeps the upstream copyleft terms.
+
+If you use this tool, please also cite the original ONTbarcoder paper
+(Srivathsan et al. 2024, *Cladistics* 40: 192–203,
+<https://doi.org/10.1111/cla.12566>).

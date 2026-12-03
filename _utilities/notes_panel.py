@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Notes panel for ONTbarcoder3.
+"""Notes panel for NanoBarcoderSuite.
 
 A simple, file-based notebook for the researcher. Each note is stored as a
 plain Markdown file inside the project's ``_notes/`` folder, with a small

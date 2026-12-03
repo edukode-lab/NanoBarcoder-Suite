@@ -4,7 +4,7 @@
 pipeline.py - worker pipeline (was ONTbarcoder3_multiprocessing.py)
 ==================================================================
 Demultiplexing, consensus calling and barcode-comparison workers run by
-the process Pool of ONTbarcoder3.py.
+the process Pool of NanoBarcoderSuite.py.
 
 Modifications to guarantee deterministic results identical
 to the original ONTbarcoder2.py, while keeping the
@@ -109,7 +109,7 @@ def _guarded_run(run):
             tb = traceback.format_exc()
             try:
                 log_path = os.path.join(os.path.expanduser("~"),
-                                        "ONTbarcoder_crash.log")
+                                        "NanoBarcoderSuite_crash.log")
                 with open(log_path, "a", encoding="utf-8") as fh:
                     fh.write(f"\n{'=' * 60}\n{time.ctime()} "
                              f"[{type(self).__name__}]\n{tb}")
@@ -1569,7 +1569,7 @@ def _runconsensusparts_fn(inlist):
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, Exception) as _exc:
             _key = name.split("_all.fa")[0]
             import sys as _sys
-            print(f"[ONTbarcoder DEBUG] phase 2a — barcode {_key} failed: "
+            print(f"[NanoBarcoder Suite DEBUG] phase 2a — barcode {_key} failed: "
                   f"{type(_exc).__name__}: {_exc}", file=_sys.stderr)
             transcheck[_key] = "NA"
             conseqs[_key] = ""
@@ -1644,7 +1644,7 @@ def _runtoptwenty_worker(args):
             handle.write(stdout)
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as _exc:
         import sys as _sys
-        print(f"[ONTbarcoder DEBUG] phase 3 — {os.path.basename(outfile_path)} failed: "
+        print(f"[NanoBarcoder Suite DEBUG] phase 3 — {os.path.basename(outfile_path)} failed: "
               f"{type(_exc).__name__}: {_exc}", file=_sys.stderr)
         try:
             open(outfile_path + "_aln.fa", 'wb').close()

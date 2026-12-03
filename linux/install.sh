@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# ONTbarcoder 3 — register the extracted bundle with the Ubuntu desktop.
+# NanoBarcoder Suite — register the extracted bundle with the Ubuntu desktop.
 #
 # Run it once after unpacking, from inside the bundle folder:
 #     ./install.sh
 #
 # It does NOT copy the ~400 MB bundle anywhere: it registers the folder where
-# it already lives, so ONTbarcoder appears in the applications grid and can be
-# started by clicking its icon or by typing `ontbarcoder3` in a terminal.
+# it already lives, so NanoBarcoder Suite appears in the applications grid and can be
+# started by clicking its icon or by typing `nanobarcodersuite` in a terminal.
 # If you later move the folder, just run ./install.sh again from the new path.
 #
 #   --install-deps   also apt-install the system libraries Qt needs (asks sudo)
@@ -16,7 +16,7 @@
 set -uo pipefail
 
 APP_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-APP_ID="ontbarcoder3"
+APP_ID="nanobarcodersuite"
 
 DESKTOP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 DESKTOP_FILE="$DESKTOP_DIR/$APP_ID.desktop"
@@ -33,7 +33,7 @@ warn() { printf '  \033[33m!\033[0m %s\n' "$*"; }
 err()  { printf '  \033[31m✗\033[0m %s\n' "$*" >&2; }
 
 do_uninstall() {
-    echo "==> Removing ONTbarcoder 3 desktop integration"
+    echo "==> Removing NanoBarcoder Suite desktop integration"
     rm -f "$DESKTOP_FILE" && ok "menu entry removed"
     [ -L "$BIN_LINK" ] && rm -f "$BIN_LINK" && ok "command shortcut removed"
     command -v update-desktop-database >/dev/null 2>&1 && \
@@ -67,13 +67,13 @@ for arg in "$@"; do
     esac
 done
 
-echo "==> ONTbarcoder 3 setup"
+echo "==> NanoBarcoder Suite setup"
 echo "    Folder: $APP_DIR"
 echo
 
 # --------------------------------------------------------------- sanity ------
-if [ ! -f "$APP_DIR/ONTbarcoder3" ]; then
-    err "ONTbarcoder3 executable not found in $APP_DIR"
+if [ ! -f "$APP_DIR/NanoBarcoderSuite" ]; then
+    err "NanoBarcoderSuite executable not found in $APP_DIR"
     err "Run this script from inside the extracted bundle folder."
     exit 1
 fi
@@ -82,7 +82,7 @@ fi
 
 # ------------------------------------------------------- permissions ---------
 echo "==> Fixing permissions"
-chmod +x "$APP_DIR/ONTbarcoder3" 2>/dev/null && ok "ONTbarcoder3 is executable"
+chmod +x "$APP_DIR/NanoBarcoderSuite" 2>/dev/null && ok "NanoBarcoderSuite is executable"
 [ -f "$APP_DIR/launch.sh" ] && chmod +x "$APP_DIR/launch.sh" && ok "launch.sh is executable"
 if [ -f "$APP_DIR/_mafftfiles/disttbfast" ]; then
     chmod +x "$APP_DIR/_mafftfiles/disttbfast" && ok "MAFFT disttbfast is executable"
@@ -90,7 +90,7 @@ else
     warn "_mafftfiles/disttbfast is missing — alignment will fail"
 fi
 
-if [ ! -x "$APP_DIR/ONTbarcoder3" ]; then
+if [ ! -x "$APP_DIR/NanoBarcoderSuite" ]; then
     err "Could not make the executable runnable — is this a read-only mount?"
     err "Copy the folder to your home directory and run ./install.sh again."
     exit 1
@@ -160,14 +160,14 @@ echo
 echo "==> Registering the application"
 mkdir -p "$DESKTOP_DIR" "$BIN_DIR"
 
-if [ -f "$APP_DIR/ONTbarcoder3.desktop.in" ]; then
-    sed "s|@APPDIR@|$APP_DIR|g" "$APP_DIR/ONTbarcoder3.desktop.in" >"$DESKTOP_FILE"
+if [ -f "$APP_DIR/NanoBarcoderSuite.desktop.in" ]; then
+    sed "s|@APPDIR@|$APP_DIR|g" "$APP_DIR/NanoBarcoderSuite.desktop.in" >"$DESKTOP_FILE"
 else
     cat >"$DESKTOP_FILE" <<EOF
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=ONTbarcoder 3
+Name=NanoBarcoder Suite
 GenericName=DNA Barcode Assembler
 Comment=Assemble DNA barcodes from Oxford Nanopore reads
 Exec=$APP_DIR/launch.sh
@@ -175,7 +175,7 @@ Icon=$APP_DIR/icon.svg
 Path=$APP_DIR
 Terminal=false
 StartupNotify=true
-StartupWMClass=ONTbarcoder3
+StartupWMClass=NanoBarcoderSuite
 Categories=Science;Biology;Education;
 Keywords=DNA;barcode;nanopore;ONT;MAFFT;sequencing;
 EOF
@@ -206,9 +206,9 @@ else
     ok "Setup finished."
 fi
 echo
-echo "  Launch it from the Activities / applications grid  →  \"ONTbarcoder 3\""
+echo "  Launch it from the Activities / applications grid  →  \"NanoBarcoder Suite\""
 echo "  or from a terminal                                 →  $APP_ID"
 echo "  or directly                                        →  $APP_DIR/launch.sh"
 echo
-echo "  Startup log:  ${XDG_STATE_HOME:-$HOME/.local/state}/ONTbarcoder/launcher.log"
+echo "  Startup log:  ${XDG_STATE_HOME:-$HOME/.local/state}/NanoBarcoderSuite/launcher.log"
 echo "  To undo:      ./install.sh --uninstall"

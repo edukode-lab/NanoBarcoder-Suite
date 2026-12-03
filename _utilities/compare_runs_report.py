@@ -1,4 +1,4 @@
-"""Standalone A/B comparison of two ONTbarcoder3 run folders, per sample.
+"""Standalone A/B comparison of two NanoBarcoderSuite run folders, per sample.
 
 For any two runs of the same dataset: two combinations of a Parameter Sweep
 (picked by run number from its batch_run_summary.tsv), or two analyses run by

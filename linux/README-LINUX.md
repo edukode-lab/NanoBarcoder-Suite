@@ -1,25 +1,25 @@
-# ONTbarcoder 3 — Linux
+# NanoBarcoder Suite — Linux
 
 ## Install
 
 ```bash
-tar xzf ONTbarcoder3_linux.tar.gz
-cd ONTbarcoder3
+tar xzf NanoBarcoderSuite_linux.tar.gz
+cd NanoBarcoderSuite
 ./install.sh
 ```
 
 `install.sh` checks that the bundle can actually run on this machine, repairs
-file permissions, and adds **ONTbarcoder 3** to the applications menu. It does
+file permissions, and adds **NanoBarcoder Suite** to the applications menu. It does
 not copy the folder anywhere — keep the folder where you want it, and re-run
 `./install.sh` if you move it later.
 
 ## Run
 
-- From the **Activities / applications grid** → "ONTbarcoder 3"
-- From a terminal → `ontbarcoder3`
+- From the **Activities / applications grid** → "NanoBarcoder Suite"
+- From a terminal → `nanobarcodersuite`
 - Directly → `./launch.sh`
 
-Double-clicking the `ONTbarcoder3` file in the file manager does work, but only
+Double-clicking the `NanoBarcoderSuite` file in the file manager does work, but only
 while its executable bit is intact — and that bit is lost whenever the folder
 travels through Windows, a zip file or an NTFS/exFAT drive. When it fails it
 fails silently, with no message at all, because the binary is built without a
@@ -30,7 +30,7 @@ console. Prefer the menu entry or `./launch.sh`: those report what went wrong.
 Every startup is logged to:
 
 ```
-~/.local/state/ONTbarcoder/launcher.log
+~/.local/state/NanoBarcoderSuite/launcher.log
 ```
 
 `launch.sh` also shows a dialog explaining what went wrong. The usual causes:
@@ -43,13 +43,13 @@ Every startup is logged to:
 | Menu entry missing | Desktop database not refreshed | Log out and back in |
 
 Application crashes (as opposed to startup failures) are recorded separately in
-`~/ONTbarcoder_crash.log`.
+`~/NanoBarcoderSuite_crash.log`.
 
 ## Uninstall
 
 ```bash
-./install.sh --uninstall     # removes the menu entry and the `ontbarcoder3` command
-rm -rf /path/to/ONTbarcoder3 # removes the application itself
+./install.sh --uninstall     # removes the menu entry and the `nanobarcodersuite` command
+rm -rf /path/to/NanoBarcoderSuite # removes the application itself
 ```
 
 ## Building

@@ -1,7 +1,7 @@
 ﻿#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-ontbarcoder3_gui.py - Fixed version with full multiprocessing support
+NanoBarcoderSuite.py - Fixed version with full multiprocessing support
                     and identical results between conventional and real-time mode
 """
 from __future__ import annotations
@@ -9,9 +9,9 @@ from __future__ import annotations
 # Single source of truth for the program version (MAJOR.MINOR.PATCH).
 # MAJOR: incompatible changes (profiles, .cfg, outputs); MINOR: new features;
 # PATCH: fixes and small adjustments.  Release tags are "v" + __version__.
-__version__ = "3.7.1"
+__version__ = "1.0.0"
 # GitHub repository queried for newer releases at start-up.
-UPDATE_REPO = "etovarluque/ONTbarcoder-3-IAvH-LGC"
+UPDATE_REPO = "edukode-lab/NanoBarcoder-Suite"
 
 import sys
 sys.setrecursionlimit(5000)
@@ -53,7 +53,7 @@ UI_MIN_USER_SCALE: float = 1.0
 UI_SCALE_STEPS: tuple = (0.0, 1.0, 1.15, 1.25, 1.5, 1.75)
 # QSettings slot holding the user's choice (missing / 0 = Auto).
 UI_SETTINGS_ORG = "Tovar"
-UI_SETTINGS_APP = "ONTbarcoder"
+UI_SETTINGS_APP = "NanoBarcoderSuite"
 UI_SCALE_KEY = "ui_scale"
 UI_GEOM_KEY = "geometry_factor"   # scale the saved geometry was taken at
 # QT_SCALE_FACTOR actually applied this run; filled in by main().  A window
@@ -246,7 +246,7 @@ from _utilities.batch_sweep import (load_batch_config, swept_keys, apply_overrid
 import json as _json_mod
 import xml.etree.ElementTree as _ET
 
-_LANG_CONFIG = os.path.join(os.path.expanduser("~"), ".ontbarcoder_lang.json")
+_LANG_CONFIG = os.path.join(os.path.expanduser("~"), ".nanobarcodersuite_lang.json")
 
 def _load_lang():
     try:
@@ -981,7 +981,7 @@ class SidebarWidget(QtWidgets.QWidget):
 class AboutDialog(QtWidgets.QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("About ONTbarcoder")
+        self.setWindowTitle("About NanoBarcoder Suite")
         self.setFixedSize(480, 540)
         self.setWindowFlags(self.windowFlags() & ~QtCore.Qt.WindowContextHelpButtonHint)
 
@@ -990,7 +990,7 @@ class AboutDialog(QtWidgets.QDialog):
         layout.setSpacing(0)
 
         # --- Title ---
-        name_lbl = make_label("ONTbarcoder", size=26, bold=True)
+        name_lbl = make_label("NanoBarcoder Suite", size=26, bold=True)
         name_lbl.setAlignment(QtCore.Qt.AlignCenter)
         layout.addWidget(name_lbl)
 
@@ -1012,6 +1012,16 @@ class AboutDialog(QtWidgets.QDialog):
         desc_lbl.setAlignment(QtCore.Qt.AlignCenter)
         desc_lbl.setWordWrap(True)
         layout.addWidget(desc_lbl)
+
+        layout.addSpacing(6)
+        based_lbl = make_label(
+            "Based on ONTbarcoder 2.x. "
+            "Not an official release of the original software.",
+            size=12, color=TEXT_SEC,
+        )
+        based_lbl.setAlignment(QtCore.Qt.AlignCenter)
+        based_lbl.setWordWrap(True)
+        layout.addWidget(based_lbl)
 
         layout.addSpacing(22)
 
@@ -1129,7 +1139,7 @@ class AboutDialog(QtWidgets.QDialog):
                     t, u, n, a, al, manual=True))
         checker.upToDate.connect(lambda: QtWidgets.QMessageBox.information(
             self, "Check for updates",
-            f"ONTbarcoder v{__version__} is the latest version."))
+            f"NanoBarcoder Suite v{__version__} is the latest version."))
         checker.failed.connect(lambda err: QtWidgets.QMessageBox.warning(
             self, "Check for updates",
             f"Could not reach GitHub to check for updates.\n\n{err}"))
@@ -1179,7 +1189,7 @@ class UpdateChecker(QtCore.QThread):
             req = urllib.request.Request(
                 f"https://api.github.com/repos/{UPDATE_REPO}/releases?per_page=30",
                 headers={"Accept": "application/vnd.github+json",
-                         "User-Agent": f"ONTbarcoder/{__version__}"},
+                         "User-Agent": f"NanoBarcoderSuite/{__version__}"},
             )
             with urllib.request.urlopen(req, timeout=8) as resp:
                 releases = _json_mod.loads(resp.read().decode("utf-8"))
@@ -1227,7 +1237,7 @@ class UpdateDialog(QtWidgets.QDialog):
         layout.setSpacing(10)
 
         layout.addWidget(make_label(
-            f"ONTbarcoder {tag} is available", size=18, bold=True))
+            f"NanoBarcoder Suite {tag} is available", size=18, bold=True))
         layout.addWidget(make_label(
             f"Installed version: v{__version__}", size=14, color=TEXT_SEC))
 
@@ -1305,17 +1315,13 @@ class TopBar(QtWidgets.QWidget):
         layout = QtWidgets.QHBoxLayout(self)
         layout.setContentsMargins(16, 0, 16, 0)
 
-        logo = QtWidgets.QLabel("ONTbarcoder")
+        logo = QtWidgets.QLabel("NanoBarcoder Suite")
         logo.setObjectName("topbar_logo")
         logo.setTextFormat(QtCore.Qt.RichText)   # "barcoder" in accent blue, see refresh_theme_button
         self._logo = logo
-        badge = QtWidgets.QLabel(f"v{__version__}")
-        badge.setObjectName("topbar_badge")
 
         layout.addWidget(logo)
         layout.addSpacing(8)
-        layout.addSpacing(20)
-        layout.addWidget(badge)
         layout.addStretch()
 
         _lang_btn_style = """
@@ -1366,7 +1372,7 @@ class TopBar(QtWidgets.QWidget):
             "TopBar",
             "Global size of text and widgets.\n"
             "Auto fits the window to the screen; a fixed percentage keeps the\n"
-            "same size on any monitor. Applied when ONTbarcoder restarts."
+            "same size on any monitor. Applied when NanoBarcoder Suite restarts."
         ))
         self._scale_combo.setStyleSheet(f"""
             QComboBox {{
@@ -1471,7 +1477,7 @@ class TopBar(QtWidgets.QWidget):
         # Rich-text colours are not themed by the style sheet: set the blue
         # for the current theme (the lighter accent reads on the dark bar).
         blue = ont_ui.tok("accent_fg" if dark else "accent")
-        self._logo.setText(f'ONT<span style="color:{blue};">barcoder</span>')
+        self._logo.setText(f'Nano<span style="color:{blue};">Barcoder</span> Suite')
         self._theme_btn.setIcon(ont_ui.make_icon("sun" if dark else "moon", ont_ui.tok("text_sec")))
         self._theme_btn.setText(" Light" if dark else " Dark")
         self._theme_btn.setToolTip("Switch to light theme" if dark else "Switch to dark theme")
@@ -4904,7 +4910,7 @@ class DetachedChartsWindow(QtWidgets.QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent, QtCore.Qt.Window)
-        self.setWindowTitle("Real-Time charts — ONTbarcoder")
+        self.setWindowTitle("Real-Time charts — NanoBarcoder Suite")
         self.setMinimumSize(820, 560)
         self.resize(900, 640)
         layout = QtWidgets.QVBoxLayout(self)
@@ -5513,7 +5519,7 @@ def _phase_callback(method):
         except Exception as exc:
             import traceback
             tb = traceback.format_exc()
-            print(f"[ONTbarcoder] {method.__name__} failed:\n{tb}", file=sys.stderr)
+            print(f"[NanoBarcoder Suite] {method.__name__} failed:\n{tb}", file=sys.stderr)
             try:
                 self._panel_progress.append_log(
                     f"  ✗ Error in {method.__name__}: {exc}", "error")
@@ -5544,7 +5550,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("ONTbarcoder")
+        self.setWindowTitle("NanoBarcoder Suite")
         # Preferred / minimum size, but never larger than what actually fits on
         # the current screen.  With UI auto-scaling the *logical* screen can be
         # smaller than these px values, so a fixed minimum would push the window
@@ -5867,7 +5873,7 @@ class MainWindow(QtWidgets.QMainWindow):
             try:
                 import tempfile
                 target = url.toString()
-                page = os.path.join(tempfile.gettempdir(), "ontbarcoder_manual_jump.html")
+                page = os.path.join(tempfile.gettempdir(), "nanobarcodersuite_manual_jump.html")
                 with open(page, "w", encoding="utf-8") as fh:
                     fh.write('<!doctype html><meta charset="utf-8">'
                              f'<meta http-equiv="refresh" content="0;url={target}">'
@@ -5945,14 +5951,14 @@ class MainWindow(QtWidgets.QMainWindow):
         busy = bool(getattr(self, "_analysis_active", False))
         if busy:
             box.setInformativeText(
-                "The new size is applied the next time ONTbarcoder starts.\n"
+                "The new size is applied the next time NanoBarcoder Suite starts.\n"
                 "An analysis is running, so restarting now is disabled."
             )
             box.setStandardButtons(QtWidgets.QMessageBox.Ok)
             box.exec_()
             return
         box.setInformativeText(
-            "The new size is applied the next time ONTbarcoder starts."
+            "The new size is applied the next time NanoBarcoder Suite starts."
         )
         restart_btn = box.addButton("Restart now", QtWidgets.QMessageBox.AcceptRole)
         box.addButton("Later", QtWidgets.QMessageBox.RejectRole)
@@ -5991,7 +5997,7 @@ class MainWindow(QtWidgets.QMainWindow):
         set_language(lang, panels)
 
     def retranslateUi(self):
-        self.setWindowTitle(_tr("MainWindow", "ONTbarcoder"))
+        self.setWindowTitle(_tr("MainWindow", "NanoBarcoder Suite"))
 
     def changeEvent(self, event):
         if event.type() == QtCore.QEvent.LanguageChange:
@@ -6006,7 +6012,7 @@ class MainWindow(QtWidgets.QMainWindow):
             pass
         if self._analysis_active:
             reply = QtWidgets.QMessageBox.question(
-                self, "Quit ONTbarcoder",
+                self, "Quit NanoBarcoder Suite",
                 "An analysis is currently running.\nAre you sure you want to quit?",
                 QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
                 QtWidgets.QMessageBox.No,
@@ -6479,7 +6485,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._logfile_path = os.path.join(outpath, "log.txt")
         logfile = open(self._logfile_path, 'w', encoding='utf-8')
         self._panel_progress._logfile_handle = logfile
-        logfile.write(f"ONTbarcoder3 — Analysis log\n")
+        logfile.write(f"NanoBarcoderSuite — Analysis log\n")
         logfile.write(f"Starting: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
         logfile.write(f"Mode: {'Real-Time' if self._is_live() else 'Conventional'}\n")
         logfile.write(f"Output folder: {outpath}\n")
@@ -10358,7 +10364,7 @@ class MainWindow(QtWidgets.QMainWindow):
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ONTbarcoder — {run_name}</title>
+<title>NanoBarcoder Suite — {run_name}</title>
 <style>
   *, *::before, *::after {{ box-sizing: border-box; margin: 0; padding: 0; }}
 
@@ -10614,7 +10620,7 @@ class MainWindow(QtWidgets.QMainWindow):
 <body>
 
 <nav>
-  <span class="brand">ONTbarcoder</span>
+  <span class="brand">NanoBarcoder Suite</span>
   <a href="#sec-summary">Summary</a>
   <a href="#sec-phases">Phases</a>
   {"<a href='#sec-charts'>Graphs</a>" if charts_section else ""}
@@ -10628,7 +10634,7 @@ class MainWindow(QtWidgets.QMainWindow):
 </nav>
 
 <header class="hero">
-  <div class="hero-eyebrow">ONTbarcoder v{__version__} · Analysis report</div>
+  <div class="hero-eyebrow">NanoBarcoder Suite v{__version__} · Analysis report</div>
   <h1>Run <span>{run_name}</span></h1>
   <div class="hero-meta">
     <span>📅 <strong>{ts_now}</strong></span>
@@ -10745,7 +10751,7 @@ class MainWindow(QtWidgets.QMainWindow):
         {samples_section}
 
 <footer>
-  <span>ONTbarcoder v{__version__} — generated {ts_now}</span>
+  <span>NanoBarcoder Suite v{__version__} — generated {ts_now}</span>
   <span>{outpath}</span>
 </footer>
 
@@ -11971,7 +11977,7 @@ class MainWindow(QtWidgets.QMainWindow):
         logfile_path = os.path.join(new_outpath, "log.txt")
         logfile = open(logfile_path, 'w', encoding='utf-8')
         self._panel_progress._logfile_handle = logfile
-        logfile.write("ONTbarcoder3 — Final conventional analysis (post-RT)\n")
+        logfile.write("NanoBarcoderSuite — Final conventional analysis (post-RT)\n")
         logfile.write(f"Starting: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
         logfile.write(f"Mode: Conventional (post-RT end)\n")
         logfile.write(f"FASTQ : {final_fastq}\n")
@@ -12256,18 +12262,18 @@ class MainWindow(QtWidgets.QMainWindow):
     def _on_worker_failed(self, msg: str):
         """A pipeline worker raised an exception: report it and stop the run
         cleanly instead of leaving the UI waiting for a taskFinished that
-        will never arrive. Full traceback is in ~/ONTbarcoder_crash.log."""
+        will never arrive. Full traceback is in ~/NanoBarcoderSuite_crash.log."""
         if getattr(self, "_stopped", False):
             return
         self._panel_progress.append_log(f"  ✖ Error in {msg}", "error")
         self._panel_progress.append_log(
-            "  The analysis was stopped. Details: ~/ONTbarcoder_crash.log", "error")
+            "  The analysis was stopped. Details: ~/NanoBarcoderSuite_crash.log", "error")
         if not getattr(self, "_batch_running", False):
             QtWidgets.QMessageBox.critical(
                 self, "Analysis error",
                 f"The analysis stopped because of an error:\n\n{msg}\n\n"
                 "Partial results were saved. Full details in "
-                "ONTbarcoder_crash.log (user folder).")
+                "NanoBarcoderSuite_crash.log (user folder).")
         self._stop_analysis()
 
     def _stop_analysis(self):
@@ -13140,7 +13146,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
 def _write_crash_log(exc_type, exc_value, exc_tb):
     import traceback
-    log_path = os.path.join(os.path.expanduser("~"), "ONTbarcoder_crash.log")
+    log_path = os.path.join(os.path.expanduser("~"), "NanoBarcoderSuite_crash.log")
     with open(log_path, "a", encoding="utf-8") as f:
         f.write(f"\n{'='*60}\n")
         f.write(f"{datetime.datetime.now()}\n")
@@ -13153,7 +13159,7 @@ def _load_ui_theme() -> str:
 
 def main():
     import traceback
-    log_path = os.path.join(os.path.expanduser("~"), "ONTbarcoder_crash.log")
+    log_path = os.path.join(os.path.expanduser("~"), "NanoBarcoderSuite_crash.log")
 
     # Catch unhandled exceptions in any Python thread
     sys.excepthook = _write_crash_log
@@ -13171,7 +13177,7 @@ def main():
         try:
             import ctypes
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
-                "Tovar.ONTbarcoder.3"
+                "NanoBarcoderSuite.App"
             )
         except Exception:
             pass
@@ -13214,7 +13220,7 @@ def main():
         ont_ui.install_hooks()
         ont_ui.install_compare_results_hook(_compare_panel_mod._CompareResultsWindow)
         ont_ui.apply_theme(app, _load_ui_theme(), STYLESHEET)
-        app.setApplicationName("ONTbarcoder")
+        app.setApplicationName("NanoBarcoder Suite")
         app.setApplicationVersion(__version__)
 
         icon = QtGui.QIcon()

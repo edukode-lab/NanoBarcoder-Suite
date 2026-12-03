@@ -39,7 +39,7 @@ class _CompareResultsWindow(QtWidgets.QDialog):
 
     def __init__(self, rows, headers, outdir, runs_info=None, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Comparison results — ONTbarcoder")
+        self.setWindowTitle("Comparison results — NanoBarcoder Suite")
         self.resize(1200, 680)
         self.setWindowFlags(self.windowFlags() | QtCore.Qt.WindowMaximizeButtonHint)
         self.setStyleSheet(f"background-color: {WHITE}; font-family: 'Segoe UI', Arial, sans-serif;")

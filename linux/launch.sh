@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# ONTbarcoder 3 — launcher for Linux.
+# NanoBarcoder Suite — launcher for Linux.
 #
-# This script sits NEXT TO the ONTbarcoder3 executable inside the distributed
+# This script sits NEXT TO the NanoBarcoderSuite executable inside the distributed
 # bundle and is what the .desktop entry actually runs.  Its job is to turn the
 # silent-failure modes into a visible message:
 #
@@ -12,17 +12,17 @@
 #   4. the app crashed at startup — invisible because the binary is built with
 #      console=False, so stderr goes nowhere when launched from the desktop.
 #
-# Everything the app prints is appended to ~/.local/state/ONTbarcoder/launcher.log
+# Everything the app prints is appended to ~/.local/state/NanoBarcoderSuite/launcher.log
 #
 set -uo pipefail
 
 APP_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-BIN="$APP_DIR/ONTbarcoder3"
+BIN="$APP_DIR/NanoBarcoderSuite"
 QXCB="$APP_DIR/_internal/PyQt5/Qt5/plugins/platforms/libqxcb.so"
 
-LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ONTbarcoder"
+LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/NanoBarcoderSuite"
 LOG="$LOG_DIR/launcher.log"
-mkdir -p "$LOG_DIR" 2>/dev/null || { LOG_DIR="${TMPDIR:-/tmp}"; LOG="$LOG_DIR/ONTbarcoder-launcher.log"; }
+mkdir -p "$LOG_DIR" 2>/dev/null || { LOG_DIR="${TMPDIR:-/tmp}"; LOG="$LOG_DIR/NanoBarcoderSuite-launcher.log"; }
 
 # Keep the log from growing without bound across launches.
 if [ -f "$LOG" ] && [ "$(stat -c%s "$LOG" 2>/dev/null || echo 0)" -gt 1048576 ]; then
@@ -40,7 +40,7 @@ show_error() {
     if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
         if command -v zenity >/dev/null 2>&1; then
             zenity --error --no-markup --width=560 \
-                   --title="ONTbarcoder 3" --text="$msg" >/dev/null 2>&1
+                   --title="NanoBarcoder Suite" --text="$msg" >/dev/null 2>&1
         elif command -v kdialog >/dev/null 2>&1; then
             kdialog --error "$msg" >/dev/null 2>&1
         elif command -v xmessage >/dev/null 2>&1; then
@@ -56,11 +56,11 @@ ver_le() { [ "$1" = "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n1)" ]; }
 log "=== launch: APP_DIR=$APP_DIR ==="
 
 # --------------------------------------------------------------- 1. binary --
-[ -f "$BIN" ] || die "ONTbarcoder3 executable not found:
+[ -f "$BIN" ] || die "NanoBarcoderSuite executable not found:
   $BIN
 
 The folder looks incomplete. Extract the package again with:
-  tar xzf ONTbarcoder3_linux.tar.gz"
+  tar xzf NanoBarcoderSuite_linux.tar.gz"
 
 # Restore the executable bit if a Windows copy, a zip tool or an NTFS/exFAT
 # volume dropped it.  A very common cause of \"double click does nothing\".
@@ -89,7 +89,7 @@ which forbids running programs from it:
   $APP_DIR
 
 Copy the folder to your home directory and start it from there:
-  cp -r \"$APP_DIR\" ~/ONTbarcoder3 && ~/ONTbarcoder3/launch.sh"
+  cp -r \"$APP_DIR\" ~/NanoBarcoderSuite && ~/NanoBarcoderSuite/launch.sh"
     fi
 fi
 
@@ -129,7 +129,7 @@ if [ -z "${QT_QPA_PLATFORM:-}" ]; then
     else
         die "No graphical session found (neither DISPLAY nor WAYLAND_DISPLAY is set).
 
-ONTbarcoder needs a desktop session. If you connected over SSH,
+NanoBarcoder Suite needs a desktop session. If you connected over SSH,
 enable X11 forwarding:
   ssh -X user@host"
     fi
@@ -194,10 +194,10 @@ log "exit code: $rc"
 # without this dialog the user would again see nothing at all.
 if [ "$rc" -ne 0 ]; then
     tail_txt="$(tail -n 20 "$LOG" 2>/dev/null)"
-    crash="$HOME/ONTbarcoder_crash.log"
+    crash="$HOME/NanoBarcoderSuite_crash.log"
     extra=""
     [ -f "$crash" ] && extra=$'\n\n'"Application traceback: $crash"
-    show_error "ONTbarcoder 3 stopped unexpectedly (exit code $rc).
+    show_error "NanoBarcoder Suite stopped unexpectedly (exit code $rc).
 
 Last lines of the log:
 $tail_txt

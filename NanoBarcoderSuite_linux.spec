@@ -1,13 +1,13 @@
 # -*- mode: python ; coding: utf-8 -*-
 #
-# PyInstaller spec for ONTbarcoder3 (Linux, onedir build).
+# PyInstaller spec for NanoBarcoderSuite (Linux, onedir build).
 #
-# Build with:  ./build_linux.sh      (or: pyinstaller ONTbarcoder3_linux.spec)
+# Build with:  ./build_linux.sh      (or: pyinstaller NanoBarcoderSuite_linux.spec)
 #
-# The Windows build uses ONTbarcoder3.spec instead; both live in the repository
+# The Windows build uses NanoBarcoderSuite.spec instead; both live in the repository
 # root next to the shared sources they package.
 #
-# NOTE: this produces a *onedir* bundle at dist/ONTbarcoder3/.  The application
+# NOTE: this produces a *onedir* bundle at dist/NanoBarcoderSuite/.  The application
 # locates its runtime data (the MAFFT binaries under _mafftfiles/, the guide,
 # translations, the _ui_cache it draws at startup, and the _profiles/_notes it
 # writes) relative to os.path.dirname(sys.executable) — i.e. the folder that
@@ -20,7 +20,7 @@ from PyInstaller.utils.hooks import collect_submodules
 block_cipher = None
 
 # Every module under _utilities is collected as a package rather than listed one
-# by one: the panels are imported at module level by ONTbarcoder3.py, and an
+# by one: the panels are imported at module level by NanoBarcoderSuite.py, and an
 # explicit list silently goes stale each time a panel is added (best_seq_panel
 # was missing from it), producing a bundle that dies on startup.
 _utilities_mods = collect_submodules('_utilities')
@@ -36,7 +36,7 @@ except Exception:
     _openpyxl = ['openpyxl']
 
 a = Analysis(
-    ['ONTbarcoder3.py'],
+    ['NanoBarcoderSuite.py'],
     pathex=['_utilities'],
     binaries=[],
     datas=[],
@@ -66,7 +66,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='ONTbarcoder3',
+    name='NanoBarcoderSuite',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -88,5 +88,5 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name='ONTbarcoder3',
+    name='NanoBarcoderSuite',
 )

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""ONTbarcoder shell UI: light/dark theming (engine shared with BarcodeSuite).
+"""NanoBarcoder Suite shell UI: light/dark theming (engine shared with BarcodeSuite).
 
 The utility panels in _utilities/ are shared verbatim with BarcodeSuite and
 hard-code a light palette in their style sheets. Instead of editing them, every
@@ -353,7 +353,7 @@ def _style_assets(t: dict) -> Dict[str, str]:
     """Write the theme's indicator / arrow SVGs to the cache folder and return
     their paths for url() (Qt style sheets cannot take inline images)."""
     base = QtCore.QStandardPaths.writableLocation(QtCore.QStandardPaths.CacheLocation)
-    folder = QtCore.QDir(base or QtCore.QDir.tempPath()).filePath(f"ontbarcoder_ui/{_THEME[0]}")
+    folder = QtCore.QDir(base or QtCore.QDir.tempPath()).filePath(f"nanobarcodersuite_ui/{_THEME[0]}")
     QtCore.QDir().mkpath(folder)
     svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '           'stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round">{d}</svg>'
     shapes = {

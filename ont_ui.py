@@ -470,11 +470,6 @@ QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
     background-color: {t['surface']}; border-bottom: 1px solid {t['line']};
 }}
 #topbar_logo {{ font-size: 26px; font-weight: 700; letter-spacing: -0.3px; color: {t['text']}; }}
-#topbar_badge {{
-    font-size: 14px; padding: 2px 10px; border-radius: 10px;
-    background-color: {t['accent_tint']}; color: {t['accent_fg']};
-    margin-top: 8px; margin-bottom: 8px;
-}}
 #theme_btn {{
     border: 1px solid {t['line']}; border-radius: 8px; background: transparent;
     font-size: 17px; padding: 0 10px; color: {t['text']};

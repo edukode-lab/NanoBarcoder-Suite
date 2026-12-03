@@ -203,15 +203,6 @@ QMessageBox QLabel {{
     letter-spacing: -0.3px;
     color: {WHITE};
 }}
-#topbar_badge {{
-    font-size: 15px;
-    padding: 2px 8px;
-    border-radius: 10px;
-    background-color: {GRAY_BG};
-    color: {BLUE};
-    margin-top: 8px;
-    margin-bottom: 8px;
-}}
 
 /* ── Cards ── */
 #card {{

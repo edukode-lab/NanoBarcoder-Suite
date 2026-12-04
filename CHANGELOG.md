@@ -21,6 +21,19 @@ fixes and small adjustments). Earlier releases used `X.Yb` tags.
 
 ---
 
+## [1.1.0] — 2026-12-03
+
+### Changed
+- **Input files page redesigned:** compact file rows, a "Ready check" side
+  card, a segmented Conventional / Real-Time mode selector and an indigo
+  colour for loaded files.
+- **Demultiplexing summary:** the loaded CSV is summarised as chips (samples,
+  tags, primer pairs with F/R sequences, genetic codes), with warnings and
+  tooltips for duplicated sample names.
+- **Recent files:** one list (FASTQ / CSV / Folder tags, filter chips); files
+  removed from the loaded slot reappear in the list.
+- About dialog: "NanoBarcoder Suite Development" heading and more spacing.
+
 ## [1.0.0] — 2026-12-02
 
 First release under the name **NanoBarcoder Suite** (formerly distributed as

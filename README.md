@@ -73,7 +73,7 @@ Python install needed:
 | Platform | Asset                        |
 | -------- | ---------------------------- |
 | Windows  | `NanoBarcoderSuite_win.zip`  |
-| Linux    | *Not published yet for 1.0.0* — [run from source](#running-from-source) or [build it](#building-the-executables) with `./build_linux.sh` |
+| Linux    | *Not published yet for 1.1.0* — [run from source](#running-from-source) or [build it](#building-the-executables) with `./build_linux.sh` |
 
 Unpack the Windows zip and run the `NanoBarcoderSuite` executable.
 

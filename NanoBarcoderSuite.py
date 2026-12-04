@@ -9,7 +9,7 @@ from __future__ import annotations
 # Single source of truth for the program version (MAJOR.MINOR.PATCH).
 # MAJOR: incompatible changes (profiles, .cfg, outputs); MINOR: new features;
 # PATCH: fixes and small adjustments.  Release tags are "v" + __version__.
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 # GitHub repository queried for newer releases at start-up.
 UPDATE_REPO = "edukode-lab/NanoBarcoder-Suite"
 
@@ -399,15 +399,15 @@ QMessageBox QLabel {{
 /* ── Mode selector (segmented control) ── */
 #mode_seg {{
     background-color: #EDEDED;
-    border-radius: 9px;
+    border-radius: 11px;
 }}
 #mode_seg_btn {{
     background-color: transparent;
     color: {TEXT_SEC};
     border: 1px solid transparent;
-    border-radius: 7px;
-    padding: 6px 18px;
-    font-size: 17px;
+    border-radius: 8px;
+    padding: 11px 18px;
+    font-size: 19px;
 }}
 #mode_seg_btn:hover {{
     color: {TEXT_PRI};
@@ -2586,9 +2586,12 @@ class SetupPanel(QtWidgets.QWidget):
         fixed_header.setStyleSheet(
             f"QWidget#setup_fixed_header {{ background:{GRAY_CARD}; border-bottom:1px solid {GRAY_LINE}; }}"
         )
-        fh_layout = QtWidgets.QHBoxLayout(fixed_header)
-        fh_layout.setContentsMargins(20, 12, 20, 12)
+        fh_outer = QtWidgets.QVBoxLayout(fixed_header)
+        fh_outer.setContentsMargins(20, 12, 20, 14)
+        fh_outer.setSpacing(10)
+        fh_layout = QtWidgets.QHBoxLayout()
         fh_layout.setSpacing(14)
+        fh_outer.addLayout(fh_layout)
 
         self._lbl_mode_title = make_label("Analysis mode", size=19, bold=True)
         fh_layout.addWidget(self._lbl_mode_title)
@@ -2612,9 +2615,9 @@ class SetupPanel(QtWidgets.QWidget):
         seg_l = QtWidgets.QHBoxLayout(seg)
         seg_l.setContentsMargins(3, 3, 3, 3)
         seg_l.setSpacing(2)
-        seg_l.addWidget(self._conv_card)
-        seg_l.addWidget(self._live_card)
-        fh_layout.addWidget(seg)
+        seg_l.addWidget(self._conv_card, 1)
+        seg_l.addWidget(self._live_card, 1)
+        fh_outer.addWidget(seg)
 
         # One-line description of the selected mode, next to the selector.
         self._lbl_mode_desc = make_label("", size=16, color=TEXT_SEC)

@@ -21,6 +21,12 @@ fixes and small adjustments). Earlier releases used `X.Yb` tags.
 
 ---
 
+## [1.1.1] — 2026-12-03
+
+### Changed
+- **Analysis mode selector:** larger and full width, so Conventional and
+  Real-Time are easier to tell apart. Screenshots updated.
+
 ## [1.1.0] — 2026-12-03
 
 ### Changed

@@ -11,48 +11,10 @@ deterministic multiprocessing, and adds a set of analysis tools (FASTA
 Compare, FASTA Tools, FASTQ Inspector, BLAST, Best Sequence, Notes, Parameter
 Sweep) plus a non-coding marker mode.
 
-**NanoBarcoder Suite is an independent derivative of ONTbarcoder 2.x. It is not an official release of the original software and is not endorsed by its authors.** It was previously distributed as "ONTbarcoder v3" (releases `v3.1b` – `v3.7.1`); it was renamed to avoid confusion with the original project.
+**NanoBarcoder Suite is an independent derivative of ONTbarcoder 2.x. It is not an official release of the original software and is not endorsed by its authors.**
 
 See [`CHANGELOG.md`](CHANGELOG.md) for the full list of differences from the
 original.
-
-## What's new in 1.0.0
-
-First release under the name **NanoBarcoder Suite**. Functionally equivalent to the
-former *ONTbarcoder v3.7.1*; only the name, file names and documentation change
-(see the [migration notes](CHANGELOG.md)). What 3.7.1 added:
-
-
-- **Help icons:** a **?** next to each panel's title opens the matching section
-  of the manual.
-- **BLAST:** *Result checks per search*, a retry/final-retry scheme for searches
-  NCBI never answers, and a redesigned **Summary** sheet (key figures,
-  best-hit identity, sequences to review, run details).
-- **HTML report** works offline (inline SVG charts) and gains an
-  *Intra-sample variants* section, a read funnel and *Status* / *Variants*
-  columns.
-- The sidebar tabs remember their last panel.
-
-## Earlier (former v3.7.0)
-
-- **BLAST results workbook** with a **Summary** sheet (input files, reference,
-  parameters, sequences per file and how many were identified to species,
-  genus, family or order) and a **Best hit** sheet with one row per sequence:
-  the hit that best agrees with the expected taxonomy, not just BLAST's first.
-- **Best Sequence** accepts whole **folders**, splits the sequences it cannot
-  identify by cause (`_no_blast_hit`, `_tax_mismatch`), and *Open in Best
-  Sequence* from BLAST now starts a clean selection.
-- **Warnings for repeated FASTA headers** in BLAST, Best Sequence and FASTA
-  Tools, and no more empty FASTA files in any utility.
-- **Intra-sample variants** exported by tier (quality variants and
-  contamination / paralog alerts) and a final retry for BLAST sequences
-  without hits.
-- **FASTA Tools / FASTA Compare / Parameter Sweep** improvements (header
-  fields by key name and OR, ignore length differences at the ends, a table
-  of the sweep combinations).
-- **Interface:** clearer reference-file drop zones, one drag-over look for
-  every drop target, and tooltips that no longer vanish on scaled displays
-  (including 4K).
 
 ## Screenshots
 

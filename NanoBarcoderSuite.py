@@ -396,19 +396,116 @@ QMessageBox QLabel {{
     padding: 12px;
 }}
 
-/* ── Mode cards ── */
-#mode_card {{
+/* ── Mode selector (segmented control) ── */
+#mode_seg {{
+    background-color: #EDEDED;
+    border-radius: 9px;
+}}
+#mode_seg_btn {{
+    background-color: transparent;
+    color: {TEXT_SEC};
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 6px 18px;
+    font-size: 17px;
+}}
+#mode_seg_btn:hover {{
+    color: {TEXT_PRI};
+}}
+#mode_seg_btn:checked {{
+    background-color: #FFFFFF;
+    color: {BLUE};
+    border: 1px solid {GRAY_LINE};
+    font-weight: 600;
+}}
+
+/* ── Chips (Demux summary) ── */
+#chip {{
+    background-color: #EDEDED;
+    color: {TEXT_PRI};
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 3px 11px;
+    font-size: 16px;
+}}
+#chip[mono="true"] {{ font-family: Consolas, "Courier New", monospace; font-size: 15px; }}
+#chip[kind="accent"] {{
+    background-color: {BLUE_LIGHT};
+    color: {BLUE};
+    border: 1px solid {BLUE_MID};
+}}
+#chip[kind="ok"] {{ background-color: {GREEN_LT}; color: {GREEN}; }}
+#chip[kind="warn"] {{ background-color: {AMBER_LT}; color: {AMBER}; }}
+#chip[kind="more"] {{
+    background-color: transparent;
+    color: {TEXT_SEC};
+    border: 1px dashed {TEXT_HINT};
+}}
+
+/* ── Primer F / R badges ── */
+#primer_badge {{
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid transparent;
+}}
+#primer_badge[kind="f"] {{
+    background-color: {BLUE_LIGHT};
+    color: {BLUE};
+    border: 1px solid {BLUE_MID};
+}}
+#primer_badge[kind="r"] {{
+    background-color: {GREEN_LT};
+    color: {GREEN};
+}}
+
+/* ── Recent files: type tag and filter chips ── */
+#recent_tag {{
+    background-color: #EDEDED;
+    color: {TEXT_SEC};
+    border: 1px solid transparent;
+    border-radius: 9px;
+    padding: 1px 8px;
+    font-size: 13px;
+}}
+#recent_tag[kind="fastq"] {{
+    background-color: {BLUE_LIGHT};
+    color: {BLUE};
+    border: 1px solid {BLUE_MID};
+}}
+#recent_tag[kind="csv"] {{
+    background-color: {GREEN_LT};
+    color: {GREEN};
+}}
+#recent_filter {{
+    background-color: transparent;
+    color: {TEXT_SEC};
+    border: 1px solid {GRAY_LINE};
+    border-radius: 12px;
+    padding: 2px 12px;
+    font-size: 15px;
+}}
+#recent_filter:hover {{ color: {TEXT_PRI}; }}
+#recent_filter:checked {{
+    background-color: {BLUE_LIGHT};
+    color: {BLUE};
+    border: 1px solid {BLUE_MID};
+}}
+
+/* ── Recent files rows ── */
+#recent_row {{
+    background-color: transparent;
+    border-radius: 6px;
+}}
+#recent_row:hover {{
+    background-color: #EDEDED;
+}}
+
+/* ── Ready check card ── */
+#ready_card {{
     background-color: {GRAY_CARD};
     border: 1px solid {GRAY_LINE};
-    border-radius: 10px;
-    padding: 16px;
-}}
-#mode_card:hover {{
-    border-color: {BLUE_MID};
-}}
-#mode_card[selected="true"] {{
-    border: 2px solid {BLUE_MID};
-    background-color: {BLUE_LIGHT};
+    border-radius: 8px;
 }}
 
 /* ── Drop zones ── */
@@ -434,6 +531,36 @@ QMessageBox QLabel {{
     background-color: {GREEN_LT};
     border: 1px dashed {GREEN_MID};
     border-style: solid;
+}}
+
+/* ── Compact file rows (Input files page) ── */
+#file_row {{
+    background-color: {GRAY_BG};
+    border: 1.5px dashed #C9C7C0;
+    border-radius: 8px;
+}}
+#file_row[dragging="true"] {{
+    background-color: #EBEBEA;
+    border: 2px dashed {BLUE_MID};
+}}
+#file_row[dragging="invalid"] {{
+    background-color: {RED_LT};
+    border: 2px dashed {RED};
+}}
+#file_row[filled="true"] {{
+    background-color: {BLUE_LIGHT};
+    border: 1px solid {BLUE_MID};
+}}
+#file_badge {{
+    background-color: #EDEDED;
+    color: {TEXT_SEC};
+    border-radius: 22px;
+    font-size: 22px;
+    font-weight: 600;
+}}
+#file_badge[filled="true"] {{
+    background-color: #639922;
+    color: white;
 }}
 
 /* ── Buttons ── */
@@ -982,7 +1109,7 @@ class AboutDialog(QtWidgets.QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("About NanoBarcoder Suite")
-        self.setFixedSize(480, 540)
+        self.setFixedSize(480, 590)
         self.setWindowFlags(self.windowFlags() & ~QtCore.Qt.WindowContextHelpButtonHint)
 
         layout = QtWidgets.QVBoxLayout(self)
@@ -1078,8 +1205,8 @@ class AboutDialog(QtWidgets.QDialog):
 
         layout.addSpacing(14)
 
-        # --- Version 3 modifications ---
-        mod_title = make_label("Version 3 Development", size=15, bold=True)
+        # --- NanoBarcoder Suite development ---
+        mod_title = make_label("NanoBarcoder Suite Development", size=15, bold=True)
         mod_title.setAlignment(QtCore.Qt.AlignCenter)
         layout.addWidget(mod_title)
 
@@ -1103,6 +1230,7 @@ class AboutDialog(QtWidgets.QDialog):
         layout.addWidget(year_lbl)
 
         layout.addStretch()
+        layout.addSpacing(18)
 
         # --- Close button ---
         close_btn = QtWidgets.QPushButton("Close")
@@ -1566,50 +1694,177 @@ class BasePanel(QtWidgets.QScrollArea):
 # PANEL 1: SETUP
 # ═══════════════════════════════════════════════════════════════════════════
 
+def _fmt_size(size: int) -> str:
+    if size >= 1_073_741_824:
+        return f"{size/1_073_741_824:.2f} GB"
+    if size >= 1_048_576:
+        return f"{size/1_048_576:.1f} MB"
+    if size >= 1_024:
+        return f"{size/1_024:.1f} KB"
+    return f"{size} B"
+
+
+def _fmt_age(path: str) -> str:
+    """Relative modification date of a file, for the recent-files list."""
+    ctx = "SetupPanel"
+    try:
+        d = datetime.date.fromtimestamp(os.path.getmtime(path))
+    except OSError:
+        return ""
+    days = (datetime.date.today() - d).days
+    if days <= 0:
+        return _tr(ctx, "today")
+    if days == 1:
+        return _tr(ctx, "yesterday")
+    if days < 7:
+        return _tr(ctx, "{0} days ago").format(days)
+    return d.strftime("%d %b %Y")
+
+
+def _recent_settings():
+    return QtCore.QSettings(UI_SETTINGS_ORG, UI_SETTINGS_APP)
+
+
+class FlowLayout(QtWidgets.QLayout):
+    """Left-to-right layout that wraps onto new lines (for chips)."""
+
+    def __init__(self, parent=None, h_spacing=6, v_spacing=6):
+        super().__init__(parent)
+        self._items = []
+        self._h, self._v = h_spacing, v_spacing
+        self.setContentsMargins(0, 0, 0, 0)
+
+    def addItem(self, item):
+        self._items.append(item)
+
+    def count(self):
+        return len(self._items)
+
+    def itemAt(self, i):
+        return self._items[i] if 0 <= i < len(self._items) else None
+
+    def takeAt(self, i):
+        return self._items.pop(i) if 0 <= i < len(self._items) else None
+
+    def expandingDirections(self):
+        return QtCore.Qt.Orientations(QtCore.Qt.Orientation(0))
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, w):
+        return self._do_layout(QtCore.QRect(0, 0, w, 0), True)
+
+    def setGeometry(self, rect):
+        super().setGeometry(rect)
+        self._do_layout(rect, False)
+
+    def sizeHint(self):
+        return self.minimumSize()
+
+    def minimumSize(self):
+        size = QtCore.QSize()
+        for it in self._items:
+            size = size.expandedTo(it.minimumSize())
+        m = self.contentsMargins()
+        return size + QtCore.QSize(m.left() + m.right(), m.top() + m.bottom())
+
+    def _do_layout(self, rect, test_only):
+        x, y, line_h = rect.x(), rect.y(), 0
+        for it in self._items:
+            hint = it.sizeHint()
+            w, h = hint.width(), hint.height()
+            if x + w > rect.right() + 1 and line_h > 0:
+                x = rect.x()
+                y += line_h + self._v
+                line_h = 0
+            if not test_only:
+                it.setGeometry(QtCore.QRect(QtCore.QPoint(x, y), hint))
+            x += w + self._h
+            line_h = max(line_h, h)
+        return y + line_h - rect.y()
+
+
+def make_chip(text, kind="neutral", mono=False):
+    """Small rounded label. kind: neutral | accent | ok | warn | more."""
+    c = QtWidgets.QLabel(text)
+    c.setObjectName("chip")
+    c.setProperty("kind", kind)
+    c.setProperty("mono", "true" if mono else "false")
+    c.ensurePolished()
+    return c
+
+
+def _clear_flow(flow):
+    while flow.count():
+        it = flow.takeAt(0)
+        w = it.widget()
+        if w is not None:
+            w.setParent(None)
+            w.deleteLater()
+
+
 class DropZone(QtWidgets.QFrame):
     fileDropped = QtCore.pyqtSignal(str)
 
     def __init__(self, label, hint="", extensions=None, parent=None):
         super().__init__(parent)
-        self.setObjectName("drop_zone")
+        self.setObjectName("file_row")
+        self.setProperty("filled", "false")
         self.setAcceptDrops(True)
+        self.setCursor(QtCore.Qt.PointingHandCursor)
         self._extensions = extensions or []
         self._filepath = ""
         self._original_label = label
         self._original_hint = hint
 
-        layout = QtWidgets.QVBoxLayout(self)
-        layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(4)
-        layout.setAlignment(QtCore.Qt.AlignCenter)
+        layout = QtWidgets.QHBoxLayout(self)
+        layout.setContentsMargins(18, 14, 18, 14)
+        layout.setSpacing(16)
+        self.setMinimumHeight(132)
 
-        self._label = make_label(label, color=TEXT_SEC)
-        self._label.setAlignment(QtCore.Qt.AlignCenter)
-        self._hint = make_label(hint, size=15, color=TEXT_HINT)
-        self._hint.setAlignment(QtCore.Qt.AlignCenter)
-        self._file_lbl = make_label("", size=15, bold=True, color=GREEN)
-        self._file_lbl.setAlignment(QtCore.Qt.AlignCenter)
+        # Round badge: "+" when empty, a check mark once a file is loaded.
+        # During a drag it shows the dragged file's icon instead.
+        self._badge = QtWidgets.QLabel("+")
+        self._badge.setObjectName("file_badge")
+        self._badge.setProperty("filled", "false")
+        self._badge.setFixedSize(44, 44)
+        self._badge.setAlignment(QtCore.Qt.AlignCenter)
+        layout.addWidget(self._badge, 0, QtCore.Qt.AlignVCenter)
+
+        text_col = QtWidgets.QVBoxLayout()
+        text_col.setSpacing(3)
+        text_col.addStretch()
+        # Ignored horizontal policy: a long file name or hint is clipped /
+        # wrapped instead of forcing the whole page wider.
+        self._label = QtWidgets.QLabel(label)
+        self._hint = QtWidgets.QLabel(hint)
+        self._file_lbl = QtWidgets.QLabel("")
+        self._path_lbl = QtWidgets.QLabel("")     # folder of the loaded file
+        for lbl in (self._label, self._hint, self._file_lbl, self._path_lbl):
+            lbl.setSizePolicy(QtWidgets.QSizePolicy.Ignored,
+                              QtWidgets.QSizePolicy.Preferred)
+        self._hint.setWordWrap(True)
         self._file_lbl.hide()
-
-        self._drag_icon_lbl = QtWidgets.QLabel()
-        self._drag_icon_lbl.setAlignment(QtCore.Qt.AlignCenter)
-        self._drag_icon_lbl.hide()
-
-        btn_row = QtWidgets.QHBoxLayout()
-        btn_row.setSpacing(8)
-        btn_row.setAlignment(QtCore.Qt.AlignCenter)
+        self._path_lbl.hide()
+        text_col.addWidget(self._label)
+        text_col.addWidget(self._file_lbl)
+        text_col.addWidget(self._hint)
+        text_col.addWidget(self._path_lbl)
+        text_col.addStretch()
+        layout.addLayout(text_col, 1)
 
         self._browse_btn = QtWidgets.QPushButton("Browse...")
         self._browse_btn.setObjectName("secondary_btn")
-        self._browse_btn.setFixedWidth(120)
+        self._browse_btn.setFixedSize(112, 38)
         self._browse_btn.setStyleSheet(f"""
             QPushButton {{
                 background-color: transparent;
                 color: {BLUE};
                 border: 1px solid {BLUE_MID};
                 border-radius: 8px;
-                padding: 7px 16px;
-                font-size: 18px;
+                padding: 2px 10px;
+                font-size: 16px;
             }}
             QPushButton:hover {{
                 background-color: {BLUE_LIGHT};
@@ -1625,19 +1880,41 @@ class DropZone(QtWidgets.QFrame):
 
         self._clear_btn = QtWidgets.QPushButton("✕ Remove")
         self._clear_btn.setObjectName("danger_btn")
-        self._clear_btn.setFixedWidth(120)
+        self._clear_btn.setFixedSize(112, 38)
+        self._clear_btn.setStyleSheet("padding: 2px 10px; font-size: 16px;")
         self._clear_btn.clicked.connect(self.clear)
         self._clear_btn.hide()
 
-        btn_row.addWidget(self._browse_btn)
-        btn_row.addWidget(self._clear_btn)
+        layout.addWidget(self._browse_btn, 0, QtCore.Qt.AlignVCenter)
+        layout.addWidget(self._clear_btn, 0, QtCore.Qt.AlignVCenter)
+        self._apply_state()
 
-        layout.addWidget(self._drag_icon_lbl)
-        layout.addWidget(self._label)
-        layout.addWidget(self._hint)
-        layout.addWidget(self._file_lbl)
-        layout.addSpacing(8)
-        layout.addLayout(btn_row)
+    def _apply_state(self):
+        """Restyle labels, badge and visibility for the empty / loaded state."""
+        filled = bool(self._filepath)
+        self._label.setVisible(not filled)
+        self._file_lbl.setVisible(filled)
+        self._path_lbl.setVisible(filled)
+        self._clear_btn.setVisible(filled)
+        self._label.setStyleSheet(f"font-size:19px; color:{TEXT_SEC};")
+        self._file_lbl.setStyleSheet(
+            f"font-size:19px; font-weight:600; color:{BLUE};")
+        self._path_lbl.setStyleSheet(f"font-size:14px; color:{TEXT_SEC};")
+        # The pale hint grey is unreadable on the tinted loaded row.
+        self._hint.setStyleSheet(
+            f"font-size:15px; color:{TEXT_SEC if filled else TEXT_HINT};")
+        self._badge.setPixmap(QtGui.QPixmap())
+        self._badge.setText("✓" if filled else "+")
+        self._badge.setProperty("filled", "true" if filled else "false")
+        self.setProperty("filled", "true" if filled else "false")
+        refresh_style(self._badge)
+        refresh_style(self)
+
+    def mousePressEvent(self, e):
+        # Clicking an empty row opens the file dialog (same as Browse…).
+        if not self._filepath and e.button() == QtCore.Qt.LeftButton:
+            self._browse()
+        super().mousePressEvent(e)
 
     def retranslateUi(self):
         ctx = "DropZone"
@@ -1666,31 +1943,21 @@ class DropZone(QtWidgets.QFrame):
     def _set_file(self, path):
         self._filepath = path
         name = os.path.basename(path)
-        size = os.path.getsize(path)
-        if size >= 1_073_741_824:
-            size_str = f"{size/1_073_741_824:.2f} GB"
-        elif size >= 1_048_576:
-            size_str = f"{size/1_048_576:.1f} MB"
-        elif size >= 1_024:
-            size_str = f"{size/1_024:.1f} KB"
-        else:
-            size_str = f"{size} B"
+        size_str = _fmt_size(os.path.getsize(path))
         self._file_lbl.setText(f"{name}  ·  {size_str}")
+        self._path_lbl.setText(os.path.dirname(os.path.abspath(path)))
         self._label.setText(_tr("DropZone", "File loaded"))
-        self._file_lbl.show()
-        self._clear_btn.show()
-        self.setProperty("filled", "true")
-        self.setCursor(QtCore.Qt.PointingHandCursor)
-        refresh_style(self)
+        self.setToolTip(path)
+        self._apply_state()
         self.fileDropped.emit(path)
 
     def clear(self):
         self._filepath = ""
-        self._file_lbl.hide()
-        self._clear_btn.hide()
+        self._file_lbl.setText("")
+        self._path_lbl.setText("")
         self._label.setText(_tr("DropZone", self._original_label))
-        self.setProperty("filled", "false")
-        refresh_style(self)
+        self.setToolTip("")
+        self._apply_state()
         self.fileDropped.emit("")
 
     def dragEnterEvent(self, e):
@@ -1706,19 +1973,17 @@ class DropZone(QtWidgets.QFrame):
                 path = urls[0].toLocalFile()
                 if path:
                     icon = QtWidgets.QFileIconProvider().icon(QtCore.QFileInfo(path))
-                    self._drag_icon_lbl.setPixmap(icon.pixmap(48, 48))
-                    self._drag_icon_lbl.show()
+                    self._badge.setText("")
+                    self._badge.setPixmap(icon.pixmap(24, 24))
             refresh_style(self)
 
     def dragLeaveEvent(self, e):
         self.setProperty("dragging", "false")
-        self._drag_icon_lbl.hide()
-        refresh_style(self)
+        self._apply_state()
 
     def dropEvent(self, e):
         self.setProperty("dragging", "false")
-        self._drag_icon_lbl.hide()
-        refresh_style(self)
+        self._apply_state()
         for url in e.mimeData().urls():
             path = url.toLocalFile()
             if self._extensions:
@@ -1802,56 +2067,504 @@ class PathDropLineEdit(QtWidgets.QLineEdit):
             super().dropEvent(e)
 
 
-class ModeCard(QtWidgets.QFrame):
-    clicked = QtCore.pyqtSignal()
+class ModeSegment(QtWidgets.QPushButton):
+    """One option of the Conventional / Real-Time segmented control."""
 
-    def __init__(self, title, description, icon_char="⬡", parent=None):
+    def __init__(self, title, description, icon_char="", parent=None):
         super().__init__(parent)
-        self.setObjectName("mode_card")
-        self.setProperty("selected", "false")
+        self.setObjectName("mode_seg_btn")
+        self.setCheckable(True)
         self.setCursor(QtCore.Qt.PointingHandCursor)
-        self.setFixedHeight(164)
         self._src_title = title
         self._src_desc = description
+        self._icon_char = icon_char
+        self.retranslateUi()
 
-        main_layout = QtWidgets.QVBoxLayout(self)
-        main_layout.setContentsMargins(16, 10, 16, 16)
-        main_layout.setSpacing(8)
-
-        header_layout = QtWidgets.QHBoxLayout()
-        header_layout.setSpacing(12)
-        header_layout.setAlignment(QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter)
-
-        icon_lbl = make_label(icon_char, size=36)
-        self._title_lbl = make_label(title, size=22, bold=True)
-
-        header_layout.addWidget(icon_lbl)
-        header_layout.addWidget(self._title_lbl)
-        header_layout.addStretch()
-
-        self._desc_lbl = make_label(description, size=18, color=TEXT_SEC)
-        self._desc_lbl.setWordWrap(True)
-
-        main_layout.addLayout(header_layout)
-        main_layout.addWidget(self._desc_lbl)
-        main_layout.addStretch()
+    @property
+    def description(self) -> str:
+        return _tr("ModeCard", self._src_desc)
 
     def retranslateUi(self):
-        ctx = "ModeCard"
-        self._title_lbl.setText(_tr(ctx, self._src_title))
-        self._desc_lbl.setText(_tr(ctx, self._src_desc))
+        title = _tr("ModeCard", self._src_title)
+        self.setText(f"{self._icon_char}  {title}" if self._icon_char else title)
+        self.setToolTip(self.description)
 
     def changeEvent(self, event):
         if event.type() == QtCore.QEvent.LanguageChange:
             self.retranslateUi()
         super().changeEvent(event)
 
-    def mousePressEvent(self, e):
-        self.clicked.emit()
-
     def select(self, state: bool):
-        self.setProperty("selected", "true" if state else "false")
-        refresh_style(self)
+        self.setChecked(state)
+
+
+class ReadyCard(QtWidgets.QFrame):
+    """Checklist card: what is loaded and what the files contain."""
+
+    OK, PENDING, WARN = "ok", "pending", "warn"
+    _GLYPH = {"ok": "✓", "pending": "○", "warn": "!"}
+    _GLYPH_COLOR = {"ok": GREEN, "pending": TEXT_HINT, "warn": "#854F0B"}
+    _MAX_ROWS = 7
+
+    def __init__(self, title, parent=None):
+        super().__init__(parent)
+        self.setObjectName("ready_card")
+        lay = QtWidgets.QVBoxLayout(self)
+        lay.setContentsMargins(16, 14, 16, 14)
+        lay.setSpacing(7)
+        self._title = QtWidgets.QLabel(title)
+        self._title.setStyleSheet(f"font-size:17px; font-weight:600; color:{TEXT_PRI};")
+        lay.addWidget(self._title)
+        self._rows = []
+        for _ in range(self._MAX_ROWS):
+            w = QtWidgets.QWidget()
+            h = QtWidgets.QHBoxLayout(w)
+            h.setContentsMargins(0, 0, 0, 0)
+            h.setSpacing(8)
+            glyph = QtWidgets.QLabel("")
+            glyph.setFixedWidth(16)
+            glyph.setAlignment(QtCore.Qt.AlignTop | QtCore.Qt.AlignHCenter)
+            text = QtWidgets.QLabel("")
+            text.setWordWrap(True)
+            text.setSizePolicy(QtWidgets.QSizePolicy.Ignored,
+                               QtWidgets.QSizePolicy.Preferred)
+            h.addWidget(glyph, 0, QtCore.Qt.AlignTop)
+            h.addWidget(text, 1)
+            w.hide()
+            lay.addWidget(w)
+            self._rows.append((w, glyph, text))
+        lay.addStretch()
+
+    def set_title(self, title: str):
+        self._title.setText(title)
+
+    def set_items(self, items):
+        """items: list of (state, text) with state in OK / PENDING / WARN."""
+        for i, (w, glyph, text) in enumerate(self._rows):
+            if i >= len(items):
+                w.hide()
+                continue
+            state, msg = items[i]
+            glyph.setText(self._GLYPH[state])
+            glyph.setStyleSheet(
+                f"font-size:16px; font-weight:600; color:{self._GLYPH_COLOR[state]};")
+            text.setText(msg)
+            text.setStyleSheet(
+                f"font-size:15px; color:{TEXT_SEC if state == 'pending' else TEXT_PRI};")
+            w.show()
+
+
+class ElidedChip(QtWidgets.QLabel):
+    """Monospace chip that shrinks with '…' when its text does not fit.
+
+    The full text stays available in the tooltip. The chip's own padding is
+    measured from Qt's size hint for the full text (style-sheet padding,
+    border and the label indent), not guessed."""
+
+    def __init__(self, text, parent=None):
+        super().__init__(text, parent)
+        self._full = text
+        self.setObjectName("chip")
+        self.setProperty("kind", "neutral")
+        self.setProperty("mono", "true")
+        self.setToolTip(text)
+        self.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Fixed)
+        self.ensurePolished()
+        self._hint = QtWidgets.QLabel.sizeHint(self)   # measured with the full text
+        self._pad = self._hint.width() - self.fontMetrics().horizontalAdvance(text)
+
+    def sizeHint(self):
+        return self._hint
+
+    def minimumSizeHint(self):
+        return QtCore.QSize(48, self._hint.height())
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        avail = max(10, self.width() - self._pad)
+        shown = self.fontMetrics().elidedText(self._full, QtCore.Qt.ElideRight, avail)
+        if shown != self.text():
+            self.setText(shown)
+
+
+def make_primer_line(kind, seq):
+    """F/R badge followed by the sequence chip."""
+    w = QtWidgets.QWidget()
+    h = QtWidgets.QHBoxLayout(w)
+    h.setContentsMargins(0, 0, 0, 0)
+    h.setSpacing(8)
+    badge = QtWidgets.QLabel(kind.upper())
+    badge.setObjectName("primer_badge")
+    badge.setProperty("kind", kind)
+    badge.setFixedSize(26, 26)
+    badge.setAlignment(QtCore.Qt.AlignCenter)
+    badge.ensurePolished()
+    h.addWidget(badge)
+    h.addWidget(ElidedChip(seq))
+    h.addStretch(1)
+    return w
+
+
+def make_pair_block(num, fwd, rev):
+    """'Pair 1  F 31 nt · R 26 nt' with the F and R sequences underneath."""
+    ctx = "SetupPanel"
+    w = QtWidgets.QWidget()
+    v = QtWidgets.QVBoxLayout(w)
+    v.setContentsMargins(0, 0, 0, 0)
+    v.setSpacing(5)
+    head = QtWidgets.QHBoxLayout()
+    head.setSpacing(10)
+    head.addWidget(make_chip(_tr(ctx, "Pair") + f" {num}", "accent"))
+    nt = QtWidgets.QLabel(f"F {len(fwd)} nt  ·  R {len(rev)} nt")
+    nt.setStyleSheet(f"font-size:14px; color:{TEXT_HINT};")
+    head.addWidget(nt)
+    head.addStretch()
+    v.addLayout(head)
+    v.addWidget(make_primer_line("f", fwd))
+    v.addWidget(make_primer_line("r", rev))
+    return w
+
+
+def _gencode_name(code):
+    """'Invertebrate [mitochondrial]' for NCBI table 5, '' when unknown."""
+    for entry in ParamsPanel.GENETIC_CODES:
+        num, _sep, name = entry.partition(". ")
+        if num == str(code):
+            return name
+    return ""
+
+
+class DemuxSummaryCard(QtWidgets.QFrame):
+    """What the demultiplexing CSV contains, shown as chips."""
+
+    MAX_NAMES = 8
+    MAX_DUPS = 4
+    MAX_PAIRS = 3
+    _ROWS = (("samples", "Samples"), ("tags", "Tags"),
+             ("primers", "Primers"), ("options", "Genetic code"))
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("ready_card")
+        self._info = None
+        lay = QtWidgets.QVBoxLayout(self)
+        lay.setContentsMargins(16, 14, 16, 14)
+        lay.setSpacing(9)
+        self._title = QtWidgets.QLabel("")
+        self._title.setStyleSheet(f"font-size:20px; font-weight:600; color:{TEXT_PRI};")
+        lay.addWidget(self._title)
+        self._rows = {}
+        for key, _src in self._ROWS:
+            w = QtWidgets.QWidget()
+            h = QtWidgets.QHBoxLayout(w)
+            h.setContentsMargins(0, 0, 0, 0)
+            h.setSpacing(10)
+            lab = QtWidgets.QLabel("")
+            lab.setFixedWidth(112)
+            lab.setStyleSheet(f"font-size:16px; color:{TEXT_SEC};")
+            holder = QtWidgets.QWidget()
+            if key == "primers":
+                flow = QtWidgets.QVBoxLayout(holder)
+                flow.setContentsMargins(0, 0, 0, 0)
+                flow.setSpacing(12)
+            else:
+                flow = FlowLayout(holder, 6, 6)
+            h.addWidget(lab, 0, QtCore.Qt.AlignTop)
+            h.addWidget(holder, 1)
+            lay.addWidget(w)
+            self._rows[key] = (w, lab, flow)
+        self.retranslateUi()
+        self.hide()
+
+    def retranslateUi(self):
+        ctx = "SetupPanel"
+        self._title.setText(_tr(ctx, "Demultiplexing summary"))
+        for key, src in self._ROWS:
+            self._rows[key][1].setText(_tr(ctx, src))
+        if self._info is not None:
+            self.set_info(self._info)
+
+    def _fill(self, key, chips):
+        w, _lab, flow = self._rows[key]
+        _clear_flow(flow)
+        for c in chips:
+            flow.addWidget(c)
+        w.setVisible(bool(chips))
+        flow.invalidate()
+
+    def set_info(self, info):
+        self._info = info
+        if not info:
+            self.hide()
+            return
+        ctx = "SetupPanel"
+        more = _tr(ctx, "more")
+        names = info["names"]
+        chips = [make_chip(n, mono=True) for n in names[:self.MAX_NAMES]]
+        if len(names) > self.MAX_NAMES:
+            chips.append(make_chip(f"+ {len(names) - self.MAX_NAMES} {more}", "more"))
+        dups = info["dup_list"]
+        for n, c in dups[:self.MAX_DUPS]:
+            chip = make_chip(f"⚠ {n} ×{c}", "warn", mono=True)
+            chip.setToolTip(_tr(ctx, "Duplicate sample name: \"{0}\" appears {1} times in the "
+                                     "CSV. Sample names must be unique.").format(n, c))
+            chips.append(chip)
+        if len(dups) > self.MAX_DUPS:
+            rest = dups[self.MAX_DUPS:]
+            chip = make_chip(f"⚠ + {len(rest)} {more}", "warn")
+            chip.setToolTip(_tr(ctx, "Other duplicated sample names:") + "\n"
+                            + "\n".join(f"{n} ×{c}" for n, c in rest))
+            chips.append(chip)
+        self._fill("samples", chips)
+
+        chips = [make_chip(f"{len(info['tags_f'])} " + _tr(ctx, "forward"), "accent"),
+                 make_chip(f"{len(info['tags_r'])} " + _tr(ctx, "reverse"), "accent")]
+        self._fill("tags", chips)
+
+        pairs = info["pair_seqs"]
+        w, _lab, box = self._rows["primers"]
+        _clear_flow(box)
+        for k, (f, r) in enumerate(pairs[:self.MAX_PAIRS]):
+            box.addWidget(make_pair_block(k + 1, f, r))
+        if len(pairs) > self.MAX_PAIRS:
+            rest = pairs[self.MAX_PAIRS:]
+            chip = make_chip(f"+ {len(rest)} {more}", "more")
+            chip.setToolTip("\n\n".join(
+                _tr(ctx, "Pair") + f" {self.MAX_PAIRS + i + 1}\nF {f}\nR {r}"
+                for i, (f, r) in enumerate(rest)))
+            holder = QtWidgets.QWidget()
+            hl = QtWidgets.QHBoxLayout(holder)
+            hl.setContentsMargins(0, 0, 0, 0)
+            hl.addWidget(chip)
+            hl.addStretch()
+            box.addWidget(holder)
+        w.setVisible(bool(pairs))
+        box.invalidate()
+
+        chips = []
+        n, g = info["samples"], info["gencode"]
+        codes = info["codes"].most_common()
+        for code, count in codes[:self.MAX_PAIRS]:
+            label = _tr(ctx, "Code") + f" {code}"
+            gname = _gencode_name(code)
+            if gname:
+                label += f" · {gname}"
+            if len(codes) > 1:
+                label += f" ×{count}"
+            chip = make_chip(label, "ok")
+            chip.setToolTip(_tr(ctx, "{0} of {1} samples use this genetic code.")
+                            .format(count, n))
+            chips.append(chip)
+        if len(codes) > self.MAX_PAIRS:
+            rest = codes[self.MAX_PAIRS:]
+            chip = make_chip(f"+ {len(rest)} {more}", "more")
+            chip.setToolTip("\n".join(
+                f"{_tr(ctx, 'Code')} {c}"
+                + (f" · {_gencode_name(c)}" if _gencode_name(c) else "")
+                + f" ×{k}" for c, k in rest))
+            chips.append(chip)
+        if 0 < g < n:
+            k = n - g
+            word = _tr(ctx, "sample") if k == 1 else _tr(ctx, "samples")
+            chip = make_chip("⚠ " + _tr(ctx, "{0} without code").format(f"{k} {word}"), "warn")
+            chip.setToolTip(_tr(ctx, "Per-sample genetic code needs a code on every row "
+                                     "of the CSV; otherwise the one in Parameters is used."))
+            chips.append(chip)
+        self._fill("options", chips)
+        self.show()
+
+
+class _RecentRow(QtWidgets.QFrame):
+    clicked = QtCore.pyqtSignal(str)
+
+    def __init__(self, path, meta, kind, kind_label, parent=None):
+        super().__init__(parent)
+        self.setObjectName("recent_row")
+        self.setCursor(QtCore.Qt.PointingHandCursor)
+        self.setToolTip(path)
+        self._path = path
+        lay = QtWidgets.QHBoxLayout(self)
+        lay.setContentsMargins(8, 5, 8, 5)
+        lay.setSpacing(8)
+        trimmed = path.rstrip("\\/")
+        if os.path.isdir(path):
+            # Folders are all called alike (fastq_pass): keep the parent too.
+            parent_dir, leaf = os.path.split(trimmed)
+            shown = os.path.join(os.path.basename(parent_dir), leaf) if parent_dir else leaf
+        else:
+            shown = os.path.basename(trimmed)
+        col = QtWidgets.QVBoxLayout()
+        col.setSpacing(0)
+        name = QtWidgets.QLabel(shown or path)
+        name.setStyleSheet(f"font-size:15px; font-weight:600; color:{TEXT_PRI};")
+        sub = QtWidgets.QLabel(meta)
+        sub.setStyleSheet(f"font-size:13px; color:{TEXT_SEC};")
+        for lbl in (name, sub):
+            lbl.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Preferred)
+            lbl.setAttribute(QtCore.Qt.WA_TransparentForMouseEvents)
+            col.addWidget(lbl)
+        lay.addLayout(col, 1)
+        tag = QtWidgets.QLabel(kind_label)
+        tag.setObjectName("recent_tag")
+        tag.setProperty("kind", kind)
+        tag.setAttribute(QtCore.Qt.WA_TransparentForMouseEvents)
+        lay.addWidget(tag, 0, QtCore.Qt.AlignVCenter)
+
+    def mousePressEvent(self, e):
+        if e.button() == QtCore.Qt.LeftButton:
+            self.clicked.emit(self._path)
+        super().mousePressEvent(e)
+
+
+class RecentFilesCard(QtWidgets.QFrame):
+    """Recently used files and folders in one list, newest first.
+
+    Each row carries a type tag (FASTQ / CSV / Folder); filter chips on top
+    narrow the list when more than one type is present."""
+
+    chosen = QtCore.pyqtSignal(str, str)   # kind, path
+    cleared = QtCore.pyqtSignal()
+
+    _KIND_LABEL = {"fastq": "FASTQ", "csv": "CSV", "dirs": "Folder"}
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("ready_card")
+        self._sections = []
+        self._filter = None            # None = all types
+        lay = QtWidgets.QVBoxLayout(self)
+        lay.setContentsMargins(16, 14, 16, 14)
+        lay.setSpacing(6)
+        head = QtWidgets.QHBoxLayout()
+        self._title = QtWidgets.QLabel("")
+        self._title.setStyleSheet(f"font-size:17px; font-weight:600; color:{TEXT_PRI};")
+        self._clear = QtWidgets.QPushButton("")
+        self._clear.setCursor(QtCore.Qt.PointingHandCursor)
+        self._clear.setFlat(True)
+        self._clear.setStyleSheet(
+            f"QPushButton {{ border:none; background:transparent; color:{BLUE}; font-size:14px; }}"
+            f"QPushButton:hover {{ text-decoration: underline; }}")
+        self._clear.clicked.connect(self.cleared.emit)
+        head.addWidget(self._title)
+        head.addStretch()
+        head.addWidget(self._clear)
+        lay.addLayout(head)
+        self._filters = QtWidgets.QHBoxLayout()
+        self._filters.setSpacing(6)
+        lay.addLayout(self._filters)
+        self._body = QtWidgets.QVBoxLayout()
+        self._body.setSpacing(0)
+        lay.addLayout(self._body)
+        self.retranslateUi()
+        self.hide()
+
+    def retranslateUi(self):
+        ctx = "SetupPanel"
+        self._title.setText(_tr(ctx, "Recent files"))
+        self._clear.setText(_tr(ctx, "Clear"))
+        if self._sections:
+            self.set_sections(self._sections)
+
+    def _kind_text(self, kind):
+        return _tr("SetupPanel", self._KIND_LABEL[kind])
+
+    def _set_filter(self, kind):
+        self._filter = kind
+        # Rebuild after the click handler returns (the button is replaced).
+        QtCore.QTimer.singleShot(0, lambda: self.set_sections(self._sections))
+
+    @staticmethod
+    def _wipe(layout):
+        while layout.count():
+            w = layout.takeAt(0).widget()
+            if w is not None:
+                w.setParent(None)
+                w.deleteLater()
+
+    def set_sections(self, sections):
+        """sections: list of (title, kind, [paths]); merged and sorted by date."""
+        self._sections = sections
+        self._wipe(self._body)
+        self._wipe(self._filters)
+        entries = []
+        for _title, kind, paths in sections:
+            for path in paths:
+                try:
+                    entries.append((os.path.getmtime(path), kind, path))
+                except OSError:
+                    continue
+        entries.sort(key=lambda e: e[0], reverse=True)
+
+        kinds = [k for k in self._KIND_LABEL if any(e[1] == k for e in entries)]
+        if self._filter not in kinds:
+            self._filter = None
+        if len(kinds) > 1:
+            for key, text in [(None, _tr("SetupPanel", "All"))] + \
+                             [(k, self._kind_text(k)) for k in kinds]:
+                btn = QtWidgets.QPushButton(text)
+                btn.setObjectName("recent_filter")
+                btn.setCheckable(True)
+                btn.setChecked(key == self._filter)
+                btn.setCursor(QtCore.Qt.PointingHandCursor)
+                btn.clicked.connect(lambda _c=False, k=key: self._set_filter(k))
+                self._filters.addWidget(btn)
+            self._filters.addStretch()
+
+        for _mtime, kind, path in entries:
+            if self._filter and kind != self._filter:
+                continue
+            if kind == "dirs":
+                meta = _fmt_age(path)
+            else:
+                try:
+                    meta = f"{_fmt_size(os.path.getsize(path))}  ·  {_fmt_age(path)}"
+                except OSError:
+                    continue
+            row = _RecentRow(path, meta, kind, self._kind_text(kind))
+            row.clicked.connect(lambda p, k=kind: self.chosen.emit(k, p))
+            self._body.addWidget(row)
+        self.setVisible(bool(entries))
+
+
+class SplitRow(QtWidgets.QWidget):
+    """Main column plus a side card; the card drops below when space is tight."""
+
+    def __init__(self, main, side, threshold=1000, parent=None):
+        super().__init__(parent)
+        self._main, self._side = main, side
+        self._threshold = threshold
+        self._stacked = None
+        self._grid = QtWidgets.QGridLayout(self)
+        self._grid.setContentsMargins(0, 0, 0, 0)
+        self._grid.setSpacing(16)
+        self._relayout()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._relayout()
+
+    def _relayout(self):
+        stacked = self.width() < self._threshold
+        if stacked == self._stacked:
+            return
+        self._stacked = stacked
+        self._grid.removeWidget(self._main)
+        self._grid.removeWidget(self._side)
+        top = QtCore.Qt.AlignTop
+        if stacked:
+            self._grid.addWidget(self._main, 0, 0, top)
+            self._grid.addWidget(self._side, 1, 0, top)
+            self._grid.setColumnStretch(0, 1)
+            self._grid.setColumnStretch(1, 0)
+        else:
+            self._grid.addWidget(self._main, 0, 0, top)
+            self._grid.addWidget(self._side, 0, 1, top)
+            self._grid.setColumnStretch(0, 5)
+            self._grid.setColumnStretch(1, 2)
+        # Spare height goes to an empty trailing row, never to the cards.
+        for r in range(2):
+            self._grid.setRowStretch(r, 0)
+        self._grid.setRowStretch(2, 1)
 
 
 class SetupPanel(QtWidgets.QWidget):
@@ -1860,6 +2573,8 @@ class SetupPanel(QtWidgets.QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._pipeline = "conventional"
+        self._csv_info = {}        # DropZone -> parsed CSV summary (or absent)
+        self._fq_check = ("", None)  # (path, problem text or None) cache
 
         outer = QtWidgets.QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -1871,29 +2586,19 @@ class SetupPanel(QtWidgets.QWidget):
         fixed_header.setStyleSheet(
             f"QWidget#setup_fixed_header {{ background:{GRAY_CARD}; border-bottom:1px solid {GRAY_LINE}; }}"
         )
-        fh_layout = QtWidgets.QVBoxLayout(fixed_header)
-        fh_layout.setContentsMargins(20, 16, 20, 12)
-        fh_layout.setSpacing(10)
+        fh_layout = QtWidgets.QHBoxLayout(fixed_header)
+        fh_layout.setContentsMargins(20, 12, 20, 12)
+        fh_layout.setSpacing(14)
 
         self._lbl_mode_title = make_label("Analysis mode", size=19, bold=True)
-        self._lbl_mode_desc = make_label(
-            "Select if you have the complete files or if the sequencer is running now.",
-            color=TEXT_SEC,
-        )
         fh_layout.addWidget(self._lbl_mode_title)
-        fh_layout.addWidget(self._lbl_mode_desc)
 
-        pipe_row = QtWidgets.QWidget()
-        pipe_layout = QtWidgets.QHBoxLayout(pipe_row)
-        pipe_layout.setContentsMargins(0, 0, 0, 0)
-        pipe_layout.setSpacing(12)
-
-        self._conv_card = ModeCard(
+        self._conv_card = ModeSegment(
             "Conventional",
             "A single complete FASTQ file (sequencing completed).",
             "▶",
         )
-        self._live_card = ModeCard(
+        self._live_card = ModeSegment(
             "Real-Time",
             "FASTQ files being generated (sequencing in progress).",
             "⚡",
@@ -1902,9 +2607,21 @@ class SetupPanel(QtWidgets.QWidget):
         self._live_card.clicked.connect(lambda: self._select_pipeline("realtime"))
         self._conv_card.select(True)
 
-        pipe_layout.addWidget(self._conv_card)
-        pipe_layout.addWidget(self._live_card)
-        fh_layout.addWidget(pipe_row)
+        seg = QtWidgets.QFrame()
+        seg.setObjectName("mode_seg")
+        seg_l = QtWidgets.QHBoxLayout(seg)
+        seg_l.setContentsMargins(3, 3, 3, 3)
+        seg_l.setSpacing(2)
+        seg_l.addWidget(self._conv_card)
+        seg_l.addWidget(self._live_card)
+        fh_layout.addWidget(seg)
+
+        # One-line description of the selected mode, next to the selector.
+        self._lbl_mode_desc = make_label("", size=16, color=TEXT_SEC)
+        self._lbl_mode_desc.setSizePolicy(QtWidgets.QSizePolicy.Ignored,
+                                          QtWidgets.QSizePolicy.Preferred)
+        fh_layout.addWidget(self._lbl_mode_desc, 1)
+        self._refresh_mode_desc()
         outer.addWidget(fixed_header)
 
         # ── Scrollable area: dynamic content ─────────────────────────
@@ -1948,8 +2665,23 @@ class SetupPanel(QtWidgets.QWidget):
             "Multiple primer pairs per sample are supported.\n"
             "Add primer_f2 / primer_r2, primer_f3 / primer_r3, etc. as extra columns."
         )
-        conv_layout.addWidget(self._drop_fastq)
-        conv_layout.addWidget(self._drop_dem)
+        conv_files = QtWidgets.QWidget()
+        cf_l = QtWidgets.QVBoxLayout(conv_files)
+        cf_l.setContentsMargins(0, 0, 0, 0)
+        cf_l.setSpacing(10)
+        cf_l.addWidget(self._drop_fastq)
+        cf_l.addWidget(self._drop_dem)
+        self._summary_conv = DemuxSummaryCard()
+        cf_l.addWidget(self._summary_conv)
+        self._ready_conv = ReadyCard(_tr("SetupPanel", "Ready check"))
+        self._recent_conv = RecentFilesCard()
+        conv_side = QtWidgets.QWidget()
+        cs_l = QtWidgets.QVBoxLayout(conv_side)
+        cs_l.setContentsMargins(0, 0, 0, 0)
+        cs_l.setSpacing(12)
+        cs_l.addWidget(self._ready_conv)
+        cs_l.addWidget(self._recent_conv)
+        conv_layout.addWidget(SplitRow(conv_files, conv_side))
         self.add(self._conv_block)
 
         self._live_block = QtWidgets.QWidget()
@@ -1973,7 +2705,13 @@ class SetupPanel(QtWidgets.QWidget):
             "Add primer_f2 / primer_r2, primer_f3 / primer_r3, etc. as extra columns."
         )
         self._drop_dem_live.fileDropped.connect(self._on_live_csv_loaded)
-        live_layout.addWidget(self._drop_dem_live)
+        live_main = QtWidgets.QWidget()
+        live_main_l = QtWidgets.QVBoxLayout(live_main)
+        live_main_l.setContentsMargins(0, 0, 0, 0)
+        live_main_l.setSpacing(16)
+        live_main_l.addWidget(self._drop_dem_live)
+        self._summary_live = DemuxSummaryCard()
+        live_main_l.addWidget(self._summary_live)
 
         # Basecalling block — always visible in RT mode (no device passthrough)
         _dev_style = (
@@ -2116,7 +2854,16 @@ class SetupPanel(QtWidgets.QWidget):
 
         bc_mode_layout.addWidget(self._live_dorado_block)
         bc_outer.addWidget(bc_mode_card)
-        live_layout.addWidget(self._live_bc_mode_block)
+        live_main_l.addWidget(self._live_bc_mode_block)
+        self._ready_live = ReadyCard(_tr("SetupPanel", "Ready check"))
+        self._recent_live = RecentFilesCard()
+        live_side = QtWidgets.QWidget()
+        ls_l = QtWidgets.QVBoxLayout(live_side)
+        ls_l.setContentsMargins(0, 0, 0, 0)
+        ls_l.setSpacing(12)
+        ls_l.addWidget(self._ready_live)
+        ls_l.addWidget(self._recent_live)
+        live_layout.addWidget(SplitRow(live_main, live_side))
 
         self._live_bc_mode = None
 
@@ -2151,10 +2898,22 @@ class SetupPanel(QtWidgets.QWidget):
         fl.addWidget(self._continue_btn)
         outer.addWidget(footer)   # ← directly on outer, always visible
 
+        # Recent files: remember what gets loaded, reload on click.
+        self._drop_fastq.fileDropped.connect(lambda p: self._remember("fastq", p))
+        self._drop_dem.fileDropped.connect(lambda p: self._remember("csv", p))
+        self._drop_dem_live.fileDropped.connect(lambda p: self._remember("csv", p))
+        self._live_fastq_dir_edit.textChanged.connect(lambda _t: self._refresh_recent())
+        for card in (self._recent_conv, self._recent_live):
+            card.chosen.connect(self._on_recent_chosen)
+            card.cleared.connect(self._clear_recent)
+
+        self._ui_ready = True
+        self._refresh_recent()
         # Auto-select MinKNOW by default at the end, when all widgets already exist
         self._bc_minkow_btn.setChecked(True)
 
     def _update_continue_btn(self, _path=""):
+        self._update_ready_check()
         if self._pipeline == "conventional":
             ready = bool(self._drop_fastq.filepath and self._drop_dem.filepath)
         else:
@@ -2184,18 +2943,31 @@ class SetupPanel(QtWidgets.QWidget):
             )
 
     def _on_csv_loaded(self, path: str):
-        """Count rows and pairs of CSV primers and update the DropZone hint."""
+        """Count rows and pairs of CSV primers; update the row hint and the
+        Ready check card."""
         self._update_continue_btn(path)
         ctx = "SetupPanel"
+        sender = self.sender()
+        zones = [sender] if sender in (self._drop_dem, self._drop_dem_live) \
+            else [self._drop_dem, self._drop_dem_live]
+        defaults = {
+            self._drop_dem: _tr(ctx, "sample, tag_f, tag_r, primer_f, primer_r [, primer_f2, primer_r2, ...]"),
+            self._drop_dem_live: _tr(ctx, "Same format as in conventional mode"),
+        }
         if not path:
-            self._drop_dem._hint.setText(_tr(ctx, "sample, tag_f, tag_r, primer_f, primer_r [, primer_f2, primer_r2, ...]"))
-            self._drop_dem_live._hint.setText(_tr(ctx, "Same format as in conventional mode"))
+            for z in zones:
+                z._hint.setText(defaults[z])
+                self._csv_info.pop(z, None)
+            self._update_ready_check()
             return
+        info = None
         try:
             n_samples = 0
             n_primer_pairs = 0
             n_gencode = 0          # named rows carrying a per-sample genetic code
             name_counts = Counter()  # to detect duplicate sample names
+            names, tags_f, tags_r, pair_seqs = [], [], [], []
+            gen_codes = Counter()
             # Same decoding as the pipeline (UTF-8 / cp1252 / latin-1), so a
             # CSV the run accepts is never rejected here.
             reader = _ont_mp.read_csv_raw(path)
@@ -2208,16 +2980,26 @@ class SetupPanel(QtWidgets.QWidget):
                     continue
                 n_samples += 1
                 name_counts[cells[0]] += 1
+                names.append(cells[0])
+                if len(cells) > 2:
+                    if cells[1] and cells[1] not in tags_f:
+                        tags_f.append(cells[1])
+                    if cells[2] and cells[2] not in tags_r:
+                        tags_r.append(cells[2])
                 # Trailing integer column (NCBI table 0–33) = genetic code; a
                 # primer is an IUPAC string and never a plain number.
                 last = cells[-1] if len(cells) >= 6 else ""
                 has_code = last.isdigit() and 0 <= int(last) <= 33
                 if has_code:
                     n_gencode += 1
+                    gen_codes[int(last)] += 1
                 if not first_row_done:
                     # Drop the genetic-code column before counting primer pairs.
                     ncols = len(cells) - (1 if has_code else 0)
                     n_primer_pairs = max(0, (ncols - 3) // 2)
+                    pair_seqs = [(cells[3 + 2 * k], cells[4 + 2 * k])
+                                 for k in range(n_primer_pairs)
+                                 if 4 + 2 * k < len(cells)]
                     first_row_done = True
             sample_word = _tr(ctx, "sample") if n_samples == 1 else _tr(ctx, "samples")
             pair_word = _tr(ctx, "primer pair") if n_primer_pairs == 1 else _tr(ctx, "primer pairs")
@@ -2232,12 +3014,154 @@ class SetupPanel(QtWidgets.QWidget):
             if _n_dup:
                 hint_text += ("  ·  ⚠ " + _tr(ctx, "{0} duplicate name(s)")
                               .format(_n_dup))
-            self._drop_dem._hint.setText(hint_text)
-            self._drop_dem_live._hint.setText(hint_text)
+            for z in zones:
+                z._hint.setText(hint_text)
+            info = {"samples": n_samples, "pairs": n_primer_pairs,
+                    "gencode": n_gencode, "dups": _n_dup,
+                    "names": names, "tags_f": tags_f, "tags_r": tags_r,
+                    "codes": gen_codes,
+                    "pair_seqs": pair_seqs,
+                    "dup_list": [(n, c) for n, c in name_counts.items() if c > 1],
+                    "sample_word": sample_word, "pair_word": pair_word}
         except Exception:
             pass
+        for z in zones:
+            if info:
+                self._csv_info[z] = info
+            else:
+                self._csv_info.pop(z, None)
+        self._update_ready_check()
         if path and self._pipeline != "conventional":
             self._on_live_csv_loaded(path)
+
+    _RECENT_MAX = 5
+
+    def _recent_paths(self, kind):
+        vals = _recent_settings().value(f"recent/{kind}", [], type=list)
+        check = os.path.isdir if kind == "dirs" else os.path.isfile
+        return [v for v in vals if isinstance(v, str) and check(v)]
+
+    def _remember(self, kind, path):
+        if not path:
+            # File removed: it was hidden from the list while loaded.
+            self._refresh_recent()
+            return
+        old = [v for v in self._recent_paths(kind) if v != path]
+        _recent_settings().setValue(f"recent/{kind}", [path] + old[:self._RECENT_MAX - 1])
+        self._refresh_recent()
+
+    def _clear_recent(self):
+        st = _recent_settings()
+        for kind in ("fastq", "csv", "dirs"):
+            st.remove(f"recent/{kind}")
+        self._refresh_recent()
+
+    def _refresh_recent(self):
+        if not getattr(self, "_ui_ready", False):
+            return
+        # The file that is loaded right now is already on screen: leave it out.
+        def _others(kind, loaded):
+            return [p for p in self._recent_paths(kind) if p != loaded]
+        self._recent_conv.set_sections([
+            ("FASTQ", "fastq", _others("fastq", self._drop_fastq.filepath)),
+            ("Demultiplexing CSV", "csv", _others("csv", self._drop_dem.filepath)),
+        ])
+        self._recent_live.set_sections([
+            ("Demultiplexing CSV", "csv", _others("csv", self._drop_dem_live.filepath)),
+            ("MinKNOW output folder", "dirs",
+             _others("dirs", self._live_fastq_dir_edit.text().strip())),
+        ])
+
+    def _on_recent_chosen(self, kind, path):
+        try:
+            if kind == "fastq":
+                self._drop_fastq._set_file(path)
+            elif kind == "csv":
+                zone = self._drop_dem if self._pipeline == "conventional" else self._drop_dem_live
+                zone._set_file(path)
+            elif kind == "dirs":
+                self._live_fastq_dir_edit.setText(path)
+        except OSError:
+            self._refresh_recent()
+
+    def _fastq_problem(self, path: str):
+        """None when the file looks like FASTQ, else a short reason (cached)."""
+        if self._fq_check[0] == path:
+            return self._fq_check[1]
+        ctx = "SetupPanel"
+        problem = None
+        try:
+            if os.path.getsize(path) == 0:
+                problem = _tr(ctx, "FASTQ file is empty")
+            else:
+                with open(path, "rb") as fh:
+                    if fh.read(1) != b"@":
+                        problem = _tr(ctx, "File does not look like FASTQ")
+        except OSError:
+            problem = _tr(ctx, "FASTQ file cannot be read")
+        self._fq_check = (path, problem)
+        return problem
+
+    def _update_ready_check(self, *_):
+        """Refresh the checklist card of the active mode."""
+        if not getattr(self, "_ui_ready", False):   # still building the panel
+            return
+        for card, zone in ((self._summary_conv, self._drop_dem),
+                           (self._summary_live, self._drop_dem_live)):
+            info = self._csv_info.get(zone) if zone.filepath else None
+            if card._info is not info:
+                card.set_info(info)
+        ctx = "SetupPanel"
+        OK, PEND, WARN = ReadyCard.OK, ReadyCard.PENDING, ReadyCard.WARN
+        items = []
+        conv = self._pipeline == "conventional"
+        if conv:
+            fq = self._drop_fastq.filepath
+            if not fq:
+                items.append((PEND, _tr(ctx, "FASTQ file not loaded")))
+            else:
+                problem = self._fastq_problem(fq)
+                items.append((WARN, problem) if problem
+                             else (OK, _tr(ctx, "FASTQ file readable")))
+            zone = self._drop_dem
+        else:
+            zone = self._drop_dem_live
+        if not zone.filepath:
+            items.append((PEND, _tr(ctx, "Demultiplexing file not loaded")))
+        else:
+            info = self._csv_info.get(zone)
+            if not info:
+                items.append((WARN, _tr(ctx, "Demultiplexing file could not be read")))
+            else:
+                items.append((OK, f"{info['samples']} {info['sample_word']}"))
+                items.append((OK if info["pairs"] else WARN,
+                              f"{info['pairs']} {info['pair_word']}"))
+                if info["dups"]:
+                    items.append((WARN, _tr(ctx, "{0} duplicate name(s)").format(info["dups"])))
+                if 0 < info["gencode"] < info["samples"]:
+                    items.append((WARN, _tr(ctx, "genetic code on {0}/{1} samples")
+                                  .format(info["gencode"], info["samples"])))
+        if not conv:
+            if self._live_bc_mode == "dorado":
+                exe = self._dorado_exe_edit.text().strip()
+                indir = self._dorado_indir_edit.text().strip()
+                items.append((OK, _tr(ctx, "Dorado executable set")) if exe
+                             else (PEND, _tr(ctx, "Dorado executable not set")))
+                if indir and os.path.isdir(indir):
+                    items.append((OK, _tr(ctx, "POD5/FAST5 folder found")))
+                elif indir:
+                    items.append((WARN, _tr(ctx, "POD5/FAST5 folder not found")))
+                else:
+                    items.append((PEND, _tr(ctx, "POD5/FAST5 folder not set")))
+            else:
+                folder = self._live_fastq_dir_edit.text().strip()
+                if folder and os.path.isdir(folder):
+                    items.append((OK, _tr(ctx, "MinKNOW output folder found")))
+                elif folder:
+                    items.append((WARN, _tr(ctx, "MinKNOW output folder not found")))
+                else:
+                    items.append((PEND, _tr(ctx, "MinKNOW output folder not set")))
+        (self._ready_conv if conv else self._ready_live).set_items(items)
 
     def _on_live_csv_loaded(self, path: str):
         self._update_continue_btn(path)
@@ -2258,7 +3182,12 @@ class SetupPanel(QtWidgets.QWidget):
     def retranslateUi(self):
         ctx = "SetupPanel"
         self._lbl_mode_title.setText(_tr(ctx, "Analysis mode"))
-        self._lbl_mode_desc.setText(_tr(ctx, "Select if you have the complete files or if the sequencer is running now."))
+        self._ready_conv.set_title(_tr(ctx, "Ready check"))
+        self._ready_live.set_title(_tr(ctx, "Ready check"))
+        for card in (self._summary_conv, self._summary_live,
+                     self._recent_conv, self._recent_live):
+            card.retranslateUi()
+        self._update_ready_check()
         self._lbl_conv_section.setText(("  " + _tr(ctx, "Input files — conventional mode")).upper())
         self._lbl_live_section.setText(("  " + _tr(ctx, "Configuration — real time mode")).upper())
         self._lbl_bc_section.setText(("  " + _tr(ctx, "Basecalling mode")).upper())
@@ -2279,6 +3208,7 @@ class SetupPanel(QtWidgets.QWidget):
         self._continue_btn.setText(_tr(ctx, "Continue to parameters  →"))
         self._conv_card.retranslateUi()
         self._live_card.retranslateUi()
+        self._refresh_mode_desc()
         self._drop_fastq.retranslateUi()
         self._drop_dem.retranslateUi()
         self._drop_dem_live.retranslateUi()
@@ -2318,10 +3248,15 @@ class SetupPanel(QtWidgets.QWidget):
         cmd = f'"{exe}" basecaller --emit-fastq --device "{dev}" --chunksize 10000 --overlap 500 "{model}" "ignoreinputfolder"'
         self._dorado_cmd_preview.setText(cmd)
 
+    def _refresh_mode_desc(self):
+        card = self._conv_card if self._pipeline == "conventional" else self._live_card
+        self._lbl_mode_desc.setText(card.description)
+
     def _select_pipeline(self, mode: str):
         self._pipeline = mode
         self._conv_card.select(mode == "conventional")
         self._live_card.select(mode == "realtime")
+        self._refresh_mode_desc()
         self._conv_block.setVisible(mode == "conventional")
         self._live_block.setVisible(mode == "realtime")
         if mode == "realtime":
@@ -2364,6 +3299,7 @@ class SetupPanel(QtWidgets.QWidget):
                     self._show_error("Indicate the folder where MinKNOW saves the files .fastq.")
                     return
                 rt_extra["fastq_dir"] = fastq_dir
+                self._remember("dirs", fastq_dir)
                 runmode = "2"
             else:
                 dorado_exe = self._dorado_exe_edit.text().strip()

@@ -1205,8 +1205,8 @@ class AboutDialog(QtWidgets.QDialog):
 
         layout.addSpacing(14)
 
-        # --- Version 3 modifications ---
-        mod_title = make_label("Version 3 Development", size=15, bold=True)
+        # --- NanoBarcoder Suite development ---
+        mod_title = make_label("NanoBarcoder Suite Development", size=15, bold=True)
         mod_title.setAlignment(QtCore.Qt.AlignCenter)
         layout.addWidget(mod_title)
 

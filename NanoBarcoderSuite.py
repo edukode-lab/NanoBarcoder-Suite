@@ -1109,7 +1109,7 @@ class AboutDialog(QtWidgets.QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("About NanoBarcoder Suite")
-        self.setFixedSize(480, 540)
+        self.setFixedSize(480, 590)
         self.setWindowFlags(self.windowFlags() & ~QtCore.Qt.WindowContextHelpButtonHint)
 
         layout = QtWidgets.QVBoxLayout(self)
@@ -1230,6 +1230,7 @@ class AboutDialog(QtWidgets.QDialog):
         layout.addWidget(year_lbl)
 
         layout.addStretch()
+        layout.addSpacing(18)
 
         # --- Close button ---
         close_btn = QtWidgets.QPushButton("Close")

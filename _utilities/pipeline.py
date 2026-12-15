@@ -96,6 +96,31 @@ class _GuardedThread(QtCore.QThread):
     @_guarded_run."""
     taskFailed = QtCore.pyqtSignal(str)
 
+    # Strong references to every started worker until its thread has REALLY
+    # ended. Callers replace workers (self.myconsensus1 = runconsensusparts(..))
+    # while the previous one may still be unwinding after emitting
+    # taskFinished; when Python dropped the last reference at that moment,
+    # ~QThread ran on a live thread and Qt aborted the whole process
+    # ("QThread: Destroyed while thread is still running", silent exit).
+    _live_threads = set()
+
+    def start(self, *args, **kwargs):
+        _GuardedThread._live_threads.add(self)
+        if not getattr(self, "_keepalive_connected", False):
+            self._keepalive_connected = True
+            self.finished.connect(self._release_keepalive)
+        super().start(*args, **kwargs)
+
+    def _release_keepalive(self):
+        # Runs in the GUI thread (queued). finished fires just BEFORE the
+        # thread is fully gone, so wait() for the real end (near-instant).
+        self.wait(5000)
+        if self.isRunning():
+            # Still alive after 5 s: keep the reference rather than risk the abort.
+            QtCore.QTimer.singleShot(1000, self._release_keepalive)
+            return
+        _GuardedThread._live_threads.discard(self)
+
 
 def _guarded_run(run):
     import functools

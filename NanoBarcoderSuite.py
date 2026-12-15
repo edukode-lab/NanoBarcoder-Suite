@@ -9,7 +9,7 @@ from __future__ import annotations
 # Single source of truth for the program version (MAJOR.MINOR.PATCH).
 # MAJOR: incompatible changes (profiles, .cfg, outputs); MINOR: new features;
 # PATCH: fixes and small adjustments.  Release tags are "v" + __version__.
-__version__ = "1.1.1"
+__version__ = "1.1.2"
 # GitHub repository queried for newer releases at start-up.
 UPDATE_REPO = "edukode-lab/NanoBarcoder-Suite"
 
@@ -14153,6 +14153,19 @@ def main():
                 return
             if sys.stderr is not None:   # None under pythonw / windowed builds
                 sys.stderr.write(message + "\n")
+            # A Qt fatal message is followed by abort() with no Python
+            # traceback and no console in the compiled build: record it (and
+            # every Python thread's stack) in the crash log before dying.
+            if mode == QtCore.QtFatalMsg:
+                try:
+                    import faulthandler
+                    with open(log_path, "a", encoding="utf-8") as _f:
+                        _f.write(f"\n{'='*60}\n{datetime.datetime.now()} "
+                                 f"[Qt FATAL] {message}\n")
+                        _f.flush()
+                        faulthandler.dump_traceback(file=_f, all_threads=True)
+                except Exception:
+                    pass
         QtCore.qInstallMessageHandler(_qt_message_filter)
 
         app = QtWidgets.QApplication(sys.argv)

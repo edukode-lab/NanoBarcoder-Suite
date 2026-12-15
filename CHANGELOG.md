@@ -13,6 +13,19 @@ adjustments).
 
 ---
 
+## [1.1.2] — 2026-12-15
+
+### Fixed
+- **Silent crash during long real-time runs.** The program could close with no
+  message (Windows event `0xC0000409` in `Qt5Core.dll`) when a pipeline worker
+  was replaced while the previous worker thread was still finishing; Qt then
+  aborted the whole process ("QThread: Destroyed while thread is still
+  running"). Running several instances at once made it more likely. Every
+  pipeline worker is now kept alive until its thread has really ended.
+- Fatal Qt messages, together with the stack of every Python thread, are now
+  written to `NanoBarcoderSuite_crash.log` in the user's home folder (the
+  windowed build has no console, so they used to be lost).
+
 ## [1.1.1] — 2026-12-03
 
 First public release.

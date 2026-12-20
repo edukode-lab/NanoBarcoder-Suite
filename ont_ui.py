@@ -665,5 +665,24 @@ def icon_pixmap(name: str, color: str, size: int = 20) -> QtGui.QPixmap:
     return _svg_pixmap(svg, size, dpr)
 
 
+# Length of the activity pulse path (M3 12h4l3-8 4 16 3-8h4), for the dash animation.
+_PULSE_LEN = 41.6
+
+
+def running_icon(color: str, frame: int, size: int = 20) -> QtGui.QIcon:
+    """One frame of the 'analysis running' icon: the activity pulse, with a
+    bright stretch of it travelling along the line over a faint full line."""
+    offset = -((frame * 1.2) % _PULSE_LEN)
+    dpr = QtWidgets.QApplication.instance().devicePixelRatio()
+    path = "M3 12h4l3-8 4 16 3-8h4"
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
+           f'stroke="{color}" stroke-linecap="round" stroke-linejoin="round">'
+           f'<path d="{path}" stroke-width="2" stroke-opacity="0.3"/>'
+           f'<path d="{path}" stroke-width="2.4" '
+           f'stroke-dasharray="14 {_PULSE_LEN - 14:.1f}" stroke-dashoffset="{offset:.2f}"/>'
+           '</svg>')
+    return QtGui.QIcon(_svg_pixmap(svg, size, dpr))
+
+
 def make_icon(name: str, color: str, size: int = 20) -> QtGui.QIcon:
     return QtGui.QIcon(icon_pixmap(name, color, size))

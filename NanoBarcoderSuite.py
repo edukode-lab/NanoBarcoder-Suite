@@ -846,6 +846,41 @@ def _fmt_num(v):
 # SIDEBAR
 # ═══════════════════════════════════════════════════════════════════════════
 
+class _LiveDot(QtWidgets.QWidget):
+    """Small pulsing dot at the right edge of a sidebar item while its work
+    runs: a solid dot with a ring that expands and fades."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setFixedSize(22, 22)
+        self.setAttribute(QtCore.Qt.WA_TransparentForMouseEvents, True)
+        self._t = 0.0   # 0..1 progress of the expanding ring
+        self.hide()
+
+    def set_phase(self, t: float):
+        self._t = t
+        self.update()
+
+    def place(self):
+        p = self.parentWidget()
+        self.move(p.width() - self.width() - 14, (p.height() - self.height()) // 2)
+
+    def paintEvent(self, e):
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.Antialiasing)
+        color = QtGui.QColor(ont_ui.tok("ok"))
+        c = QtCore.QPointF(self.width() / 2, self.height() / 2)
+        r_ring = 4 + 6.5 * self._t
+        ring = QtGui.QColor(color)
+        ring.setAlphaF(max(0.0, 0.85 * (1 - self._t)))
+        p.setPen(QtGui.QPen(ring, 1.6))
+        p.setBrush(QtCore.Qt.NoBrush)
+        p.drawEllipse(c, r_ring, r_ring)
+        p.setPen(QtCore.Qt.NoPen)
+        p.setBrush(color)
+        p.drawEllipse(c, 4.2, 4.2)
+
+
 class SidebarWidget(QtWidgets.QWidget):
     """Left navigation: two tabs (Workflow / Utilities), each with its own list."""
     panelRequested = QtCore.pyqtSignal(str)
@@ -902,6 +937,13 @@ class SidebarWidget(QtWidgets.QWidget):
         self.setAttribute(QtCore.Qt.WA_StyledBackground, True)
 
         self._buttons = {}
+        # Items showing the animated "running" icon (see set_running).
+        self._running = set()
+        self._dots = {}
+        self._anim_frame = 0
+        self._anim_timer = QtCore.QTimer(self)
+        self._anim_timer.setInterval(40)
+        self._anim_timer.timeout.connect(self._tick_running)
         # Last panel selected in each tab; a tab click reopens it.
         self._last_key = {0: self.ITEMS[0][0], 1: self.TOOLS[0][0]}
         self._states = {k: "pending" for k, _ in self.ITEMS + self.TOOLS}
@@ -1028,9 +1070,44 @@ class SidebarWidget(QtWidgets.QWidget):
             st = btn.property("state")
             color = {"active": ont_ui.tok("accent_fg"), "done": ont_ui.tok("ok"),
                      "locked": ont_ui.tok("text_hint")}.get(st, ont_ui.tok("text_sec"))
-            btn.setIcon(ont_ui.make_icon(self.ICONS[k], color))
+            if k in self._running:
+                btn.setIcon(ont_ui.running_icon(ont_ui.tok("accent_fg"), self._anim_frame))
+            else:
+                btn.setIcon(ont_ui.make_icon(self.ICONS[k], color))
 
     refresh_theme = _sync_icons
+
+    def set_running(self, key, running: bool):
+        """Animate an item's icon (ring + pulse) while its work is in progress;
+        it goes back to the normal or done look when it stops."""
+        if key not in self._buttons:
+            return
+        if running:
+            self._running.add(key)
+            dot = self._dots.get(key)
+            if dot is None:
+                dot = self._dots[key] = _LiveDot(self._buttons[key])
+            dot.place()
+            dot.show()
+        else:
+            self._running.discard(key)
+            if key in self._dots:
+                self._dots[key].hide()
+        if self._running and not self._anim_timer.isActive():
+            self._anim_timer.start()
+        elif not self._running:
+            self._anim_timer.stop()
+            self._anim_frame = 0
+        self._sync_icons()
+
+    def _tick_running(self):
+        self._anim_frame = (self._anim_frame + 1) % 3000
+        for k in self._running:
+            self._buttons[k].setIcon(
+                ont_ui.running_icon(ont_ui.tok("accent_fg"), self._anim_frame))
+            dot = self._dots.get(k)
+            if dot is not None:
+                dot.set_phase((self._anim_frame % 36) / 36.0)
 
     def lock_item(self, key):
         """Locks a panel: you cannot navigate to it from the sidebar."""
@@ -6521,6 +6598,18 @@ class MainWindow(QtWidgets.QMainWindow):
     # conventional run (or finalized RT run). Used by the batch-sweep
     # orchestration to know when it is safe to start the next combination.
     analysisFinished = QtCore.pyqtSignal()
+
+    @property
+    def _analysis_active(self) -> bool:
+        return self.__dict__.get("_analysis_active_v", False)
+
+    @_analysis_active.setter
+    def _analysis_active(self, value):
+        """Also drives the animated icon of the Analysis item in the sidebar."""
+        self.__dict__["_analysis_active_v"] = bool(value)
+        sidebar = self.__dict__.get("_sidebar")
+        if sidebar is not None:
+            sidebar.set_running("progress", bool(value))
 
     def __init__(self, parent=None):
         super().__init__(parent)

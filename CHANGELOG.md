@@ -39,6 +39,9 @@ adjustments).
   sit behind a toggle; the additional tools are cards that open on click.
 
 ### Added
+- Animated icon for the Analysis step in the sidebar while an analysis runs
+  (travelling pulse on the icon plus a pulsing dot at the right); it returns to
+  the done look with the check mark when the analysis finishes.
 - Round ✓ badge beside the title of the multi-file drop zone once at least
   one file is loaded, the same confirmation shown in the Input files rows.
 

@@ -1246,7 +1246,7 @@ class _RefDropZone(QtWidgets.QFrame):
     # Empty: white, with the same dashed line as the drop zones above it, so it
     # stands out from the grey panel and the spot to drop the file is not lost.
     # Dragging a file over it greys the fill and turns the line blue, as in
-    # those zones; one that cannot be used, red; a loaded file is green.
+    # those zones; one that cannot be used, red; a loaded file is light blue.
     _QSS = f"""
     QFrame#ref_drop_zone {{
         background-color: {WHITE};
@@ -1263,8 +1263,8 @@ class _RefDropZone(QtWidgets.QFrame):
         border: 2px dashed {RED};
     }}
     QFrame#ref_drop_zone[filled="true"] {{
-        background-color: {GREEN_LT};
-        border: 1px solid {GREEN_MID};
+        background-color: {BLUE_LIGHT};
+        border: 1px solid {BLUE_MID};
     }}
     """
 

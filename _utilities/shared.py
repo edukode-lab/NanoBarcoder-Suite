@@ -246,9 +246,19 @@ QMessageBox QLabel {{
     padding: 24px;
 }}
 #drop_zone[filled="true"] {{
-    background-color: {GREEN_LT};
-    border: 1px solid {GREEN_MID};
-    border-style: solid;
+    background-color: {BLUE_LIGHT};
+    border: 1px solid {BLUE_MID};
+}}
+#file_badge {{
+    background-color: #EDEDED;
+    color: {TEXT_SEC};
+    border-radius: 22px;
+    font-size: 22px;
+    font-weight: 600;
+}}
+#file_badge[filled="true"] {{
+    background-color: #639922;
+    color: white;
 }}
 
 /* ── Buttons ── */
@@ -583,7 +593,7 @@ class DropZone(QtWidgets.QFrame):
         self._label.setAlignment(QtCore.Qt.AlignCenter)
         self._hint = make_label(hint, size=15, color=TEXT_HINT)
         self._hint.setAlignment(QtCore.Qt.AlignCenter)
-        self._file_lbl = make_label("", size=15, bold=True, color=GREEN)
+        self._file_lbl = make_label("", size=15, bold=True, color=BLUE)
         self._file_lbl.setAlignment(QtCore.Qt.AlignCenter)
         self._file_lbl.hide()
 
@@ -797,6 +807,21 @@ class MultiDropZone(QtWidgets.QFrame):
         self._lbl.setAlignment(QtCore.Qt.AlignCenter)
         self._lbl.setToolTip("You can drag multiple files at once or one at a time.")
 
+        # Round ✓ badge shown beside the label once files are loaded: the same
+        # confirmation as the Input files rows (#file_badge[filled="true"]).
+        self._badge = QtWidgets.QLabel("✓")
+        self._badge.setObjectName("file_badge")
+        self._badge.setProperty("filled", "true")
+        self._badge.setFixedSize(28, 28)
+        self._badge.setAlignment(QtCore.Qt.AlignCenter)
+        self._badge.setStyleSheet("font-size: 16px;")
+        self._badge.hide()
+        header = QtWidgets.QHBoxLayout()
+        header.setSpacing(10)
+        header.setAlignment(QtCore.Qt.AlignCenter)
+        header.addWidget(self._badge)
+        header.addWidget(self._lbl)
+
         # ── Hint (hidden, kept for compatibility) ──
         self._hint = make_label("", size=14, color=TEXT_HINT)
         self._hint.hide()
@@ -839,7 +864,7 @@ class MultiDropZone(QtWidgets.QFrame):
         self._bot_spacer = QtWidgets.QSpacerItem(0, 0, _exp.Minimum, _exp.Expanding)
         layout.addSpacerItem(self._top_spacer)
         layout.addWidget(self._drag_icon_lbl)
-        layout.addWidget(self._lbl)
+        layout.addLayout(header)
         layout.addWidget(self._files_container)
         layout.addLayout(btn_layout)
         layout.addSpacerItem(self._bot_spacer)
@@ -956,8 +981,10 @@ class MultiDropZone(QtWidgets.QFrame):
             self._files_container.hide()
             self._clear_btn.hide()
             self._lbl.setText(_tr("MultiDropZone", self._lbl_src_empty))
+            self._badge.hide()
             self.setProperty("filled", "false")
         else:
+            self._badge.show()
             while self._files_layout.count() > 0:
                 item = self._files_layout.takeAt(0)
                 if item.widget():

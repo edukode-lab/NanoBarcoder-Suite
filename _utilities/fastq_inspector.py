@@ -989,11 +989,11 @@ class FastqInspectorPanel(QtWidgets.QWidget):
         self._file_row = QtWidgets.QFrame()
         self._file_row.setObjectName("fq_file_row")
         self._file_row.setStyleSheet(
-            f"QFrame#fq_file_row {{ background:{WHITE}; border:1px solid {GRAY_LINE};"
+            f"QFrame#fq_file_row {{ background:{BLUE_LIGHT}; border:1px solid {BLUE_MID};"
             f" border-radius:8px; }}")
         fr = QtWidgets.QHBoxLayout(self._file_row)
         fr.setContentsMargins(14, 8, 10, 8)
-        self._file_row_lbl = make_label("", size=16, bold=True, color=GREEN)
+        self._file_row_lbl = make_label("", size=16, bold=True, color=BLUE)
         self._file_row_lbl.setWordWrap(True)
         fr.addWidget(self._file_row_lbl, 1)
         change_btn = QtWidgets.QPushButton("Change…")

@@ -78,12 +78,12 @@ def _run_folders_in(path: str) -> List[str]:
 def _zone_style(selector: str, state: str) -> str:
     """Drop-zone look shared by this panel: white with a dashed border when
     empty, grey with a blue line while something is dragged over it (as the
-    other drop zones), light green once loaded
-    (the same colours as the app's file drop zones)."""
+    other drop zones), light blue once loaded
+    (the same colours as the loaded rows of Input files)."""
     bg, border = {
         "empty":  (WHITE, f"1.5px dashed {GRAY_LINE}"),
         "drag":   (DROP_DRAG_BG, DROP_DRAG_BORDER),
-        "filled": (GREEN_LT, f"1.5px solid {GREEN_MID}"),
+        "filled": (BLUE_LIGHT, f"1px solid {BLUE_MID}"),
     }[state]
     return f"{selector} {{ background:{bg}; border:{border}; border-radius:8px; }}"
 

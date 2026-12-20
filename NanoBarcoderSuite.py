@@ -528,9 +528,8 @@ QMessageBox QLabel {{
     padding: 24px;
 }}
 #drop_zone[filled="true"] {{
-    background-color: {GREEN_LT};
-    border: 1px dashed {GREEN_MID};
-    border-style: solid;
+    background-color: {BLUE_LIGHT};
+    border: 1px solid {BLUE_MID};
 }}
 
 /* ── Compact file rows (Input files page) ── */

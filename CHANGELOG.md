@@ -13,6 +13,19 @@ adjustments).
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **Loaded-file colour is now light blue instead of green.** The drop zones
+  (main window, `MultiDropZone`, Best Sequence reference zone, Parameter Sweep
+  zones) and the FASTQ Inspector file row use `BLUE_LIGHT` / `BLUE_MID` when a
+  file is loaded, and the file-name label is blue, matching the loaded rows of
+  Input files.
+
+### Added
+- Round ✓ badge beside the title of the multi-file drop zone once at least
+  one file is loaded, the same confirmation shown in the Input files rows.
+
 ## [1.1.2] — 2026-12-15
 
 ### Fixed

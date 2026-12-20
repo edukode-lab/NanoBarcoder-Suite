@@ -16,6 +16,9 @@ adjustments).
 ## [1.2.0] — 2026-12-20
 
 ### Changed
+- Primer search stops early on alignments above the allowed mismatches; same
+  results, less time.
+- BLAST panel: the log can be resized by dragging the bar above it.
 - **Loaded-file colour is now light blue instead of green.** The drop zones
   (main window, `MultiDropZone`, Best Sequence reference zone, Parameter Sweep
   zones) and the FASTQ Inspector file row use `BLUE_LIGHT` / `BLUE_MID` when a
@@ -39,11 +42,20 @@ adjustments).
   sit behind a toggle; the additional tools are cards that open on click.
 
 ### Added
+- Conventional mode accepts gzip-compressed reads (`.fastq.gz`).
+- Time per stage (reading, demultiplexing, consensus, comparison…) and the share
+  taken by MAFFT, written to the process log and `log.txt` at the end of a run.
+- System notification and taskbar flash when an analysis, a parameter sweep or a
+  BLAST search ends while another program is in front.
 - Animated icon for the Analysis step in the sidebar while an analysis runs
   (travelling pulse on the icon plus a pulsing dot at the right); it returns to
   the done look with the check mark when the analysis finishes.
 - Round ✓ badge beside the title of the multi-file drop zone once at least
   one file is loaded, the same confirmation shown in the Input files rows.
+
+### Fixed
+- Input files: a long file name no longer cuts off the file size.
+- The ✓ badge of the multi-file drop zone is round, as intended (it was square).
 
 ## [1.1.2] — 2026-12-15
 

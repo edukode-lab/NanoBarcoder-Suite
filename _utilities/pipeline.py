@@ -24,6 +24,7 @@ import re
 import atexit
 import time
 import math
+import gzip
 import hashlib
 import fnmatch
 import shutil
@@ -89,12 +90,94 @@ def read_demfile_rows(path):
     return rows
 
 
+def open_reads(path):
+    """Open a FASTQ for reading as text, plain or gzip-compressed (told apart
+    by the file's first bytes, not by its extension)."""
+    with open(path, "rb") as fh:
+        is_gz = fh.read(2) == b"\x1f\x8b"
+    if is_gz:
+        return gzip.open(path, "rt", encoding="utf-8", errors="replace")
+    # Large I/O buffer (8 MB): fewer system calls on multi-GB files.
+    return open(path, buffering=8 * 1024 * 1024, encoding="utf-8", errors="replace")
+
+
+class StageTimer:
+    """Wall time of each pipeline stage of the current run, plus how much of
+    the workers' time went to MAFFT. Thread-safe; reset() starts a new run and
+    makes anything still unwinding from the previous one be ignored."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self.reset()
+
+    def reset(self):
+        with self._lock:
+            self._t0 = time.perf_counter()
+            self._stages = {}     # name -> seconds (insertion order = run order)
+            self._open = {}       # token -> (name, start)
+            self._mafft = 0.0     # seconds summed over the worker threads
+            self._jobs = 0.0      # idem, whole consensus / comparison jobs
+
+    def begin(self, name):
+        token = object()
+        with self._lock:
+            self._stages.setdefault(name, 0.0)
+            self._open[token] = (name, time.perf_counter())
+        return token
+
+    def end(self, token):
+        with self._lock:
+            name, start = self._open.pop(token, (None, 0.0))
+            if name is not None:
+                self._stages[name] += time.perf_counter() - start
+
+    def add_worker_time(self, mafft=0.0, jobs=0.0):
+        with self._lock:
+            self._mafft += mafft
+            self._jobs += jobs
+
+    def report(self):
+        """([(stage, seconds)], total seconds, MAFFT share of the workers' time
+        or None). A stage still open counts up to now: the last worker reports
+        its result just before its thread ends."""
+        now = time.perf_counter()
+        with self._lock:
+            stages = dict(self._stages)
+            for name, start in self._open.values():
+                stages[name] += now - start
+            total = now - self._t0
+            share = self._mafft / self._jobs if self._jobs > 0 else None
+        rows = list(stages.items())
+        rows.append(("Other (checks, tables, interface)",
+                     max(0.0, total - sum(stages.values()))))
+        return rows, total, share
+
+
+STAGE_TIMER = StageTimer()
+
+
+def _timed_job(fn):
+    """Adds the duration of a consensus / comparison job to STAGE_TIMER."""
+    import functools
+
+    @functools.wraps(fn)
+    def wrapper(args):
+        start = time.perf_counter()
+        try:
+            return fn(args)
+        finally:
+            STAGE_TIMER.add_worker_time(jobs=time.perf_counter() - start)
+    return wrapper
+
+
 class _GuardedThread(QtCore.QThread):
     """QThread whose run() reports any exception through taskFailed.
     Without it, an error kills the thread silently: taskFinished is never
     emitted and the UI waits forever. Subclasses decorate run() with
     @_guarded_run."""
     taskFailed = QtCore.pyqtSignal(str)
+    # Name under which STAGE_TIMER records this worker (None = not recorded).
+    stage_name = None
 
     # Strong references to every started worker until its thread has REALLY
     # ended. Callers replace workers (self.myconsensus1 = runconsensusparts(..))
@@ -128,6 +211,7 @@ def _guarded_run(run):
 
     @functools.wraps(run)
     def wrapper(self):
+        token = STAGE_TIMER.begin(self.stage_name) if self.stage_name else None
         try:
             run(self)
         except Exception as e:
@@ -141,6 +225,9 @@ def _guarded_run(run):
             except OSError:
                 pass
             self.taskFailed.emit(f"{type(self).__name__}: {type(e).__name__}: {e}")
+        finally:
+            if token is not None:
+                STAGE_TIMER.end(token)
     return wrapper
 
 # ============================================================
@@ -370,6 +457,7 @@ def _run_disttbfast(cmd_args, timeout=120):
     last_exc = None
     for attempt in range(3):
         _reset_worker_tmpdir(work_dir)
+        start = time.perf_counter()
         try:
             return subprocess.check_output(
                 cmd_args, shell=False,
@@ -383,6 +471,8 @@ def _run_disttbfast(cmd_args, timeout=120):
         except subprocess.CalledProcessError as exc:
             last_exc = exc
             time.sleep(0.05 * (attempt + 1))  # 50 ms, 100 ms
+        finally:
+            STAGE_TIMER.add_worker_time(mafft=time.perf_counter() - start)
     raise last_exc
 
 
@@ -412,6 +502,7 @@ def resource_path(relative_path):
 # ============================================================
 
 class prepdemultiplex(_GuardedThread):
+    stage_name = "Read and filter FASTQ"
     taskFinished = QtCore.pyqtSignal(int)
     notifyProgress = QtCore.pyqtSignal(int)
     notifyMessage = QtCore.pyqtSignal(str)
@@ -624,9 +715,7 @@ class prepdemultiplex(_GuardedThread):
         idx2_ref   = [chunk_2pdt_idx]
         lines2_ref = [chunk_2pdt_lines]
 
-        # Read the FASTQ with a large I/O buffer (8 MB) to minimize
-        # system calls on multi-GB files.
-        with open(self.infastq, buffering=8 * 1024 * 1024, encoding="utf-8", errors="replace") as infile:
+        with open_reads(self.infastq) as infile:
             for line1, line2, line3, line4 in zip_longest(*[infile] * 4):
                 if not line1 or not line1.strip():
                     continue
@@ -736,6 +825,7 @@ class prepdemultiplex(_GuardedThread):
 # ============================================================
 
 class mergedemfiles(_GuardedThread):
+    stage_name = "Merge reads per sample"
     taskFinished = QtCore.pyqtSignal(int)
     notifyProgress = QtCore.pyqtSignal(int)
 
@@ -1031,6 +1121,7 @@ def _dominant_haplotype(aligned_seqs, minor_thresh=0.2, min_secondary_frac=0.2,
     }
 
 
+@_timed_job
 def _runconsensusparts_fn(inlist):
     """
     Worker function for partial consensus calling.
@@ -1606,6 +1697,7 @@ def _runconsensusparts_fn(inlist):
     return result
 
 
+@_timed_job
 def _runtoptwenty_worker(args):
     """
     Worker for runtoptwenty with deterministic ordering.
@@ -1711,6 +1803,10 @@ def rundemultiplex(inlist):
     # within the search window. Used to be hardcoded to 10; now comes from the
     # GUI ("Primer mismatches allowed"). Falls back to 10 for backward compatibility.
     primermm = inlist[13] if len(inlist) > 13 else 10
+    # edlib gives up early on alignments worse than this (k) and reports them
+    # as -1; they would be rejected anyway, so results do not change.
+    kmax = max(0, int(primermm))
+    NO_MATCH = 999
 
     # --- 2. Definition of findmatch_m2 with ordered iteration ---
     def findmatch_m2(taglist, muttags_fr, indict, seqdict, sampledict, typedict, num_row):
@@ -1820,13 +1916,17 @@ def rundemultiplex(inlist):
                         compseq     = None  # computed once per read, only if needed
 
                         for pf in primerfset:
-                            k1 = edlib.align(pf, inputseqs[inseq][:typedict2[infile]], mode='HW', task='locations', additionalEqualities=ambiguity_codes)
+                            k1 = edlib.align(pf, inputseqs[inseq][:typedict2[infile]], mode='HW', task='locations', additionalEqualities=ambiguity_codes, k=kmax)
                             d1 = k1['editDistance']
+                            if d1 < 0:
+                                d1 = NO_MATCH
                             if d1 != 0:
                                 if compseq is None:
                                     compseq = revcomp(inputseqs[inseq])
-                                k2 = edlib.align(pf, compseq[:typedict2[infile]], mode='HW', task='locations', additionalEqualities=ambiguity_codes)
+                                k2 = edlib.align(pf, compseq[:typedict2[infile]], mode='HW', task='locations', additionalEqualities=ambiguity_codes, k=min(kmax, d1))
                                 d2 = k2['editDistance']
+                                if d2 < 0:
+                                    d2 = NO_MATCH
                             else:
                                 d2 = 1
 
@@ -1860,9 +1960,9 @@ def rundemultiplex(inlist):
                                 continue
 
                             for pr_rc in primerrset_rc:
-                                k = edlib.align(pr_rc, revseq[-typedict2[infile]:], mode='HW', task='locations', additionalEqualities=ambiguity_codes)
+                                k = edlib.align(pr_rc, revseq[-typedict2[infile]:], mode='HW', task='locations', additionalEqualities=ambiguity_codes, k=kmax)
                                 d = k['editDistance']
-                                if d <= primermm:
+                                if 0 <= d <= primermm:
                                     loc        = k['locations'][0]
                                     startpoint = len(revseq) - typedict2[infile]
                                     # On short reads startpoint can be negative;
@@ -1918,6 +2018,7 @@ def rundemultiplex(inlist):
 # ============================================================
 
 class runconsensusparts(_GuardedThread):
+    stage_name = "Consensus"
     taskFinished = QtCore.pyqtSignal(int)
     notifyProgress = QtCore.pyqtSignal(int)
 
@@ -2026,6 +2127,7 @@ class runconsensusparts(_GuardedThread):
 # ============================================================
 
 class runtoptwenty(_GuardedThread):
+    stage_name = "Phase 3 barcode comparison"
     taskFinished = QtCore.pyqtSignal(int)
     notifyProgress = QtCore.pyqtSignal(int)
 
@@ -2084,6 +2186,7 @@ class runtoptwenty(_GuardedThread):
 # ============================================================
 
 class MSAcheck(_GuardedThread):
+    stage_name = "MSA verification"
     taskFinished = QtCore.pyqtSignal(int)
     notifyProgress1 = QtCore.pyqtSignal(list)
     notifyProgress2 = QtCore.pyqtSignal(list)

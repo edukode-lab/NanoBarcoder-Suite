@@ -193,6 +193,7 @@ import multiprocessing
 import threading
 import concurrent.futures
 import subprocess
+import zlib
 import xlsxwriter
 import itertools
 import edlib
@@ -1884,6 +1885,36 @@ def _clear_flow(flow):
             w.deleteLater()
 
 
+class FileNameLabel(QtWidgets.QLabel):
+    """File name and size on one line. When they do not fit, only the name is
+    shortened (in the middle, so its extension stays); the size is always
+    visible."""
+
+    def __init__(self, parent=None):
+        super().__init__("", parent)
+        self._name = self._suffix = ""
+
+    def setFile(self, name, size):
+        self._name, self._suffix = name, f"  ·  {size}" if size else ""
+        self._fit()
+
+    def _fit(self):
+        fm = self.fontMetrics()
+        avail = self.contentsRect().width() - fm.horizontalAdvance(self._suffix) - 2
+        shown = fm.elidedText(self._name, QtCore.Qt.ElideMiddle, max(0, avail))
+        if shown + self._suffix != self.text():
+            self.setText(shown + self._suffix)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._fit()
+
+    def changeEvent(self, e):
+        super().changeEvent(e)
+        if e.type() in (QtCore.QEvent.FontChange, QtCore.QEvent.StyleChange):
+            self._fit()
+
+
 class DropZone(QtWidgets.QFrame):
     fileDropped = QtCore.pyqtSignal(str)
 
@@ -1919,7 +1950,7 @@ class DropZone(QtWidgets.QFrame):
         # wrapped instead of forcing the whole page wider.
         self._label = QtWidgets.QLabel(label)
         self._hint = QtWidgets.QLabel(hint)
-        self._file_lbl = QtWidgets.QLabel("")
+        self._file_lbl = FileNameLabel()
         self._path_lbl = QtWidgets.QLabel("")     # folder of the loaded file
         for lbl in (self._label, self._hint, self._file_lbl, self._path_lbl):
             lbl.setSizePolicy(QtWidgets.QSizePolicy.Ignored,
@@ -2024,7 +2055,7 @@ class DropZone(QtWidgets.QFrame):
         self._filepath = path
         name = os.path.basename(path)
         size_str = _fmt_size(os.path.getsize(path))
-        self._file_lbl.setText(f"{name}  ·  {size_str}")
+        self._file_lbl.setFile(name, size_str)
         self._path_lbl.setText(os.path.dirname(os.path.abspath(path)))
         self._label.setText(_tr("DropZone", "File loaded"))
         self.setToolTip(path)
@@ -2033,7 +2064,7 @@ class DropZone(QtWidgets.QFrame):
 
     def clear(self):
         self._filepath = ""
-        self._file_lbl.setText("")
+        self._file_lbl.setFile("", "")
         self._path_lbl.setText("")
         self._label.setText(_tr("DropZone", self._original_label))
         self.setToolTip("")
@@ -2734,8 +2765,8 @@ class SetupPanel(QtWidgets.QWidget):
 
         self._drop_fastq = DropZone(
             "Drag FASTQ file here",
-            "Format: .fastq",
-            extensions=[".fastq"],
+            "Format: .fastq or .fastq.gz",
+            extensions=[".fastq", ".fastq.gz"],
         )
         self._drop_dem = DropZone(
             "Drag demultiplexing file here (.csv)",
@@ -3177,10 +3208,10 @@ class SetupPanel(QtWidgets.QWidget):
             if os.path.getsize(path) == 0:
                 problem = _tr(ctx, "FASTQ file is empty")
             else:
-                with open(path, "rb") as fh:
-                    if fh.read(1) != b"@":
+                with _ont_mp.open_reads(path) as fh:
+                    if fh.read(1) != "@":
                         problem = _tr(ctx, "File does not look like FASTQ")
-        except OSError:
+        except (OSError, EOFError, zlib.error):
             problem = _tr(ctx, "FASTQ file cannot be read")
         self._fq_check = (path, problem)
         return problem
@@ -8076,9 +8107,13 @@ class MainWindow(QtWidgets.QMainWindow):
                 self._panel_batch_sweep.append_log(f"  Warning: deduplication failed: {e}")
 
         self._panel_batch_sweep.on_finished(summary)
+        self._notify("Parameter sweep stopped" if summary["stopped"]
+                     else "Parameter sweep completed",
+                     f"{n_runs} of {n_total} combinations finished")
 
     # ── Conventional pipeline ──────────────────────── ────────────────────────
     def _run_conventional_pipeline(self, params, outpath, logfile):
+        _ont_mp.STAGE_TIMER.reset()
         reuse = getattr(self, "_batch_reuse_phase1_source", None)
         if reuse is not None:
             try:
@@ -8956,6 +8991,7 @@ class MainWindow(QtWidgets.QMainWindow):
         for i in range(n_threads):
             os.makedirs(os.path.join(outpath, "1_demultiplexing", str(i)), exist_ok=True)
 
+        self._dem_stage = _ont_mp.STAGE_TIMER.begin("Demultiplexing")
         self.queue = multiprocessing.Queue()
         self.pool = multiprocessing.Pool(processes=n_threads, initializer=pool_init1, initargs=(self.queue,))
 
@@ -8995,6 +9031,7 @@ class MainWindow(QtWidgets.QMainWindow):
                         "1", current_total, self.nseqsfordemultiplexing)
         else:
             self.timer.stop()
+            _ont_mp.STAGE_TIMER.end(self._dem_stage)
             if self.pool:
                 self.pool.terminate()
                 self.pool = None
@@ -9266,6 +9303,7 @@ class MainWindow(QtWidgets.QMainWindow):
         ]
 
         self.myconsensus1 = runconsensusparts(job)
+        self.myconsensus1.stage_name = "Phase 2a consensus"
         self.myconsensus1.notifyProgress.connect(self._on_consensus_progress)
         self.myconsensus1.taskFinished.connect(self._on_consensus_done)
         self.myconsensus1.taskFailed.connect(self._on_worker_failed)
@@ -10037,6 +10075,7 @@ class MainWindow(QtWidgets.QMainWindow):
         ]
 
         self.myconsensus2 = runconsensusparts(job)
+        self.myconsensus2.stage_name = "Phase 2b consensus"
         self.myconsensus2.notifyProgress.connect(
             lambda i: (
                 self._panel_progress.update_phase_progress("2b", i, len(partlist)),
@@ -12309,6 +12348,48 @@ class MainWindow(QtWidgets.QMainWindow):
             except Exception:
                 pass
 
+    def _log_stage_times(self):
+        """Write where the time of this run went (panel log and log.txt)."""
+        rows, total, mafft_share = _ont_mp.STAGE_TIMER.report()
+        log = self._panel_progress.append_log
+        log("Time per stage:", "info")
+        for name, secs in rows:
+            pct = 100 * secs / total if total > 0 else 0
+            log(f"  {name}: {secs:.1f} s ({pct:.0f}%)", "info")
+        if mafft_share is not None:
+            log(f"  MAFFT took {100 * mafft_share:.0f}% of the workers' time in the "
+                f"consensus and comparison stages", "info")
+
+    def _notify(self, title: str, message: str, error: bool = False):
+        """Tell the user that a long task ended while they were in another
+        window: taskbar flash plus a system notification. Does nothing when
+        one of the app's windows is active."""
+        app = QtWidgets.QApplication.instance()
+        if app is None or app.activeWindow() is not None:
+            return
+        app.alert(self, 0)
+        if not QtWidgets.QSystemTrayIcon.isSystemTrayAvailable():
+            return
+        tray = getattr(self, "_tray", None)
+        if tray is None:
+            tray = self._tray = QtWidgets.QSystemTrayIcon(self.windowIcon(), self)
+            tray.setToolTip("NanoBarcoder Suite")
+            tray.messageClicked.connect(self._raise_from_tray)
+            tray.activated.connect(self._raise_from_tray)
+            # The icon is only needed while the notification is of use.
+            app.applicationStateChanged.connect(
+                lambda st: tray.hide() if st == QtCore.Qt.ApplicationActive else None)
+        tray.show()
+        icon = (QtWidgets.QSystemTrayIcon.Critical if error
+                else QtWidgets.QSystemTrayIcon.Information)
+        tray.showMessage(title, message, icon, 10000)
+
+    def _raise_from_tray(self, *_):
+        if self.isMinimized():
+            self.setWindowState(self.windowState() & ~QtCore.Qt.WindowMinimized)
+        self.raise_()
+        self.activateWindow()
+
     def _finish_analysis(self):
         # ── Provisional RT cycle: complete and listen again ──────────
         if self._is_live() and not getattr(self, "_live_finalizing", False):
@@ -12387,6 +12468,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 timeline = getattr(self._panel_live_chart, "_timeline", [])
         else:
             timeline = []
+
+        self._log_stage_times()
 
         lf = getattr(self._panel_progress, "_logfile_handle", None)
         if lf:
@@ -12517,6 +12600,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self._panel_results.populate(self._outpath, summary)
         if not self._batch_running:
             self._switch_panel("results")
+            self._notify("Analysis completed",
+                         f"{summary['qc_ok']} barcodes OK, {summary['unresolved']} "
+                         f"unresolved ({summary['elapsed']})")
         self._sidebar.mark_done("results")
         self.analysisFinished.emit()
 
@@ -13338,6 +13424,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._panel_progress.append_log(
             "  The analysis was stopped. Details: ~/NanoBarcoderSuite_crash.log", "error")
         if not getattr(self, "_batch_running", False):
+            self._notify("Analysis error", msg, error=True)
             QtWidgets.QMessageBox.critical(
                 self, "Analysis error",
                 f"The analysis stopped because of an error:\n\n{msg}\n\n"
@@ -13972,6 +14059,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self.blast_worker.statusUpdated.connect(self._panel_blast.update_status)
         self.blast_worker.progressUpdated.connect(self._panel_blast.set_progress)
         self.blast_worker.taskFinished.connect(self._panel_blast.on_finished)
+        self.blast_worker.taskFinished.connect(
+            lambda *_: self._notify("BLAST search ended", "The results are in the BLAST panel"))
+        # Before on_error, whose dialog blocks until it is closed.
+        self.blast_worker.taskError.connect(
+            lambda msg: self._notify("BLAST error", str(msg)[:200], error=True))
         self.blast_worker.taskError.connect(self._panel_blast.on_error)
         self.blast_worker.start()
 

@@ -956,6 +956,35 @@ def _add_summary_sheets(wb, headers: List[str], rows: List[list], tsv_path: str,
 # BLAST RESULT FILE DROP ZONE
 # ═══════════════════════════════════════════════════════════════════════════
 
+class _LogSplitter(QtWidgets.QSplitter):
+    """Settings above, live log below, with a bar between them to drag. The
+    log opens at 30% of the height; after that the user's split is kept."""
+
+    def __init__(self, top, log, parent=None):
+        super().__init__(QtCore.Qt.Vertical, parent)
+        self._log = log
+        self._sized = False
+        self.addWidget(top)
+        self.addWidget(log)
+        self.setChildrenCollapsible(False)
+        self.setStretchFactor(0, 1)      # a taller window gives room to the top
+        self.setStretchFactor(1, 0)
+        self.setHandleWidth(12)
+        self.setStyleSheet(
+            f"QSplitter::handle:vertical {{ background:{GRAY_LINE}; "
+            f"height:4px; margin:4px 20px; border-radius:2px; }}"
+            f"QSplitter::handle:vertical:hover {{ background:{BLUE_MID}; }}")
+        self.handle(1).setToolTip("Drag to resize the log")
+
+    def size_log_once(self):
+        if self._sized or not self._log.isVisible():
+            return
+        self._sized = True
+        h = self.height()
+        log_h = max(int(h * 0.3), 200)
+        self.setSizes([max(h - log_h, 0), log_h])
+
+
 class _BlastFileDropZone(QtWidgets.QFrame):
     """Drop zone for one or more downloaded NCBI BLAST result files.
 
@@ -1684,7 +1713,6 @@ class BlastPanel(QtWidgets.QWidget):
         self._layout.setContentsMargins(20, 20, 20, 8)
         self._layout.setSpacing(14)
         scroll.setWidget(self._inner)
-        outer_layout.addWidget(scroll, 0)   # scroll takes only what content needs
 
         # ── Title + description ──
         self._lbl_title = make_label("BLAST API Search", size=19, bold=True)
@@ -1901,17 +1929,15 @@ class BlastPanel(QtWidgets.QWidget):
         self._log = QtWidgets.QPlainTextEdit()
         self._log.setReadOnly(True)
         self._log.setFont(QtGui.QFont("Consolas", 9))
-        self._log.setMinimumHeight(200)
-        self._log.setSizePolicy(
-            QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed
-        )
+        self._log.setMinimumHeight(90)
         self._log.setStyleSheet(
             f"QPlainTextEdit {{ background:{GRAY_BG}; border:1px solid {GRAY_LINE}; "
             f"border-radius:6px; padding:6px; color:{TEXT_PRI}; margin:0 20px 8px 20px; "
             f"font-family:'Consolas','Courier New',monospace; }}"
         )
         self._log.hide()
-        outer_layout.addWidget(self._log, 0)   # stretch=0: fixed height (~30% of panel, min 200px)
+        self._log_split = _LogSplitter(scroll, self._log)
+        outer_layout.addWidget(self._log_split, 1)
 
         # ── Elapsed-time timer ──
         self._info_base   = ""    # static part of the info line (without time)
@@ -2042,28 +2068,17 @@ class BlastPanel(QtWidgets.QWidget):
         root_layout.setSpacing(0)
         root_layout.addWidget(self._tabs)
 
-        self.installEventFilter(self)
+        # A log shown while its page was hidden gets its height on page change.
+        self._tabs.currentChanged.connect(lambda _i: self._size_logs())
 
-    def eventFilter(self, obj, event):
-        """Detect when the panel is resized to adjust the log height."""
-        if obj == self and event.type() == QtCore.QEvent.Resize:
-            self._adjust_log_height()
-            self._adjust_file_log_height()
-        return super().eventFilter(obj, event)
-
-    def _adjust_log_height(self):
-        """Set the log height to 30% of the panel."""
-        if self._log.isVisible():
-            target_height = int(self.height() * 0.3)  # 30% of the panel
-            # Enforce minimum height
-            target_height = max(target_height, 200)
-            self._log.setFixedHeight(target_height)
+    def _size_logs(self):
+        self._log_split.size_log_once()
+        self._file_log_split.size_log_once()
 
     def showEvent(self, event):
-        """Cuando el panel se muestra por primera vez."""
         super().showEvent(event)
-        self._adjust_log_height()
-        self._adjust_file_log_height()
+        # Deferred: the splitters have their final height after the layout pass.
+        QtCore.QTimer.singleShot(0, self._size_logs)
 
     # ── Batch planning ───────────────────────────────────────────
 
@@ -2459,7 +2474,7 @@ class BlastPanel(QtWidgets.QWidget):
     def update_status(self, key: str, text: str):
         """Update a named live slot and refresh the display."""
         self._log.show()
-        self._adjust_log_height()       # keep log at ~30% of panel once visible
+        self._log_split.size_log_once()
         if key == "info":
             self._info_base = text      # save static part; timer appends elapsed
         self._log_slots[key] = text
@@ -2486,7 +2501,7 @@ class BlastPanel(QtWidgets.QWidget):
             self._start_time = time.monotonic()
             self._elapsed_timer.start()
             self._log.show()
-            self._adjust_log_height()   # size log to ~30% of panel when run starts
+            self._log_split.size_log_once()
         else:
             self._elapsed_timer.stop()
 
@@ -2561,7 +2576,6 @@ class BlastPanel(QtWidgets.QWidget):
         lay.setContentsMargins(20, 20, 20, 8)
         lay.setSpacing(14)
         scroll.setWidget(inner)
-        outer_layout.addWidget(scroll, 0)
 
         # ── Title + description ──
         self._file_lbl_title = make_label("BLAST Web Results", size=19, bold=True)
@@ -2635,17 +2649,15 @@ class BlastPanel(QtWidgets.QWidget):
         self._file_log = QtWidgets.QPlainTextEdit()
         self._file_log.setReadOnly(True)
         self._file_log.setFont(QtGui.QFont("Consolas", 9))
-        self._file_log.setMinimumHeight(200)
-        self._file_log.setSizePolicy(
-            QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed
-        )
+        self._file_log.setMinimumHeight(90)
         self._file_log.setStyleSheet(
             f"QPlainTextEdit {{ background:{GRAY_BG}; border:1px solid {GRAY_LINE}; "
             f"border-radius:6px; padding:6px; color:{TEXT_PRI}; margin:0 20px 8px 20px; "
             f"font-family:'Consolas','Courier New',monospace; }}"
         )
         self._file_log.hide()
-        outer_layout.addWidget(self._file_log, 0)
+        self._file_log_split = _LogSplitter(scroll, self._file_log)
+        outer_layout.addWidget(self._file_log_split, 1)
 
         # ── Elapsed-time timer ──
         self._file_info_base     = ""
@@ -2718,12 +2730,6 @@ class BlastPanel(QtWidgets.QWidget):
         self._file_run_locked  = False
 
         return page
-
-    def _adjust_file_log_height(self):
-        if self._file_log.isVisible():
-            target_height = int(self.height() * 0.3)
-            target_height = max(target_height, 200)
-            self._file_log.setFixedHeight(target_height)
 
     def _on_file_files(self, paths):
         self._file_ref_group.refresh_check()
@@ -2809,7 +2815,7 @@ class BlastPanel(QtWidgets.QWidget):
 
     def update_file_status(self, key: str, text: str):
         self._file_log.show()
-        self._adjust_file_log_height()
+        self._file_log_split.size_log_once()
         if key == "info":
             self._file_info_base = text
         self._file_log_slots[key] = text
@@ -2831,7 +2837,7 @@ class BlastPanel(QtWidgets.QWidget):
             self._file_start_time = time.monotonic()
             self._file_elapsed_timer.start()
             self._file_log.show()
-            self._adjust_file_log_height()
+            self._file_log_split.size_log_once()
         else:
             self._file_elapsed_timer.stop()
 

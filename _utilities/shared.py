@@ -814,7 +814,7 @@ class MultiDropZone(QtWidgets.QFrame):
         self._badge.setProperty("filled", "true")
         self._badge.setFixedSize(28, 28)
         self._badge.setAlignment(QtCore.Qt.AlignCenter)
-        self._badge.setStyleSheet("font-size: 16px;")
+        self._badge.setStyleSheet("font-size: 16px; border-radius: 14px;")
         self._badge.hide()
         header = QtWidgets.QHBoxLayout()
         header.setSpacing(10)

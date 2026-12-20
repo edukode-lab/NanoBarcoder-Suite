@@ -13,7 +13,7 @@ adjustments).
 
 ---
 
-## [Unreleased]
+## [1.2.0] — 2026-12-20
 
 ### Changed
 - **Loaded-file colour is now light blue instead of green.** The drop zones

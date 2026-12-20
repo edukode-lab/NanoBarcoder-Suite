@@ -88,6 +88,113 @@ def _zone_style(selector: str, state: str) -> str:
     return f"{selector} {{ background:{bg}; border:{border}; border-radius:8px; }}"
 
 
+# Best-run highlight. Light theme: pale cyan; ont_ui maps these exact values to
+# the muted cyan of the dark theme.
+CYAN_LT = "#E3F4F8"
+CYAN = "#0E7490"
+CYAN_MID = "#9AD6E3"
+
+
+class _NumItem(QtWidgets.QTableWidgetItem):
+    """Table item that sorts by the number stored in Qt.UserRole."""
+
+    def __lt__(self, other):
+        a = self.data(QtCore.Qt.UserRole)
+        b = other.data(QtCore.Qt.UserRole)
+        if a is None or b is None:
+            return super().__lt__(other)
+        return a < b
+
+
+def _num_or_text(text: str):
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return -1.0
+
+
+class _SweepCard(QtWidgets.QFrame):
+    """Small stat card: title, big value, a hint line and an optional thin bar."""
+
+    def __init__(self, title: str, bar: bool = False, accent: bool = False, parent=None):
+        super().__init__(parent)
+        self.setObjectName("sweep_card")
+        if accent:
+            self.setStyleSheet(
+                f"QFrame#sweep_card {{ background:{CYAN_LT}; border:1px solid {CYAN_MID};"
+                f" border-radius:8px; }}")
+        else:
+            self.setStyleSheet(
+                f"QFrame#sweep_card {{ background:{GRAY_CARD}; border:1px solid {GRAY_LINE};"
+                f" border-radius:8px; }}")
+        lay = QtWidgets.QVBoxLayout(self)
+        lay.setContentsMargins(12, 8, 12, 8)
+        lay.setSpacing(1)
+        self._title = make_label(title, size=13, color=TEXT_SEC)
+        self._value = make_label("—", size=22, bold=True, color=CYAN if accent else TEXT_PRI)
+        self._sub = make_label("", size=13, color=TEXT_HINT)
+        lay.addWidget(self._title)
+        lay.addWidget(self._value)
+        lay.addWidget(self._sub)
+        self._bar = None
+        if bar:
+            self._bar = QtWidgets.QProgressBar()
+            self._bar.setFixedHeight(6)
+            self._bar.setTextVisible(False)
+            self._bar.setRange(0, 100)
+            self._bar.setStyleSheet(
+                f"QProgressBar {{ background:{GRAY_LINE}; border:none; border-radius:3px; }}"
+                f"QProgressBar::chunk {{ background:{BLUE_MID}; border-radius:3px; }}")
+            lay.addSpacing(3)
+            lay.addWidget(self._bar)
+
+    def set_value(self, text: str, sub: str = None):
+        self._value.setText(text)
+        if sub is not None:
+            self._sub.setText(sub)
+
+    def set_bar(self, value: int, maximum: int = 100):
+        if self._bar is not None:
+            self._bar.setRange(0, max(maximum, 1))
+            self._bar.setValue(max(0, min(value, max(maximum, 1))))
+
+
+class _ToolCard(QtWidgets.QFrame):
+    """Clickable card heading one of the additional tools; the tool's body
+    opens below the row of cards."""
+    clicked = QtCore.pyqtSignal()
+
+    def __init__(self, title: str, subtitle: str, parent=None):
+        super().__init__(parent)
+        self.setObjectName("tool_card")
+        self.setCursor(QtCore.Qt.PointingHandCursor)
+        self._title = title
+        lay = QtWidgets.QVBoxLayout(self)
+        lay.setContentsMargins(12, 10, 12, 10)
+        lay.setSpacing(3)
+        self._t = make_label("", size=15, bold=True)
+        self._s = make_label(subtitle, size=13, color=TEXT_SEC)
+        self._s.setWordWrap(True)
+        lay.addWidget(self._t)
+        lay.addWidget(self._s)
+        lay.addStretch()
+        self.set_open(False)
+
+    def set_open(self, on: bool):
+        self._t.setText(("▾  " if on else "▸  ") + self._title)
+        if on:
+            self.setStyleSheet(
+                f"QFrame#tool_card {{ background:{BLUE_LIGHT}; border:1px solid {BLUE_MID};"
+                f" border-radius:10px; }}")
+        else:
+            self.setStyleSheet(
+                f"QFrame#tool_card {{ background:transparent; border:1px solid {GRAY_LINE};"
+                f" border-radius:10px; }}")
+
+    def mousePressEvent(self, e):
+        self.clicked.emit()
+
+
 class _RunFolderList(QtWidgets.QListWidget):
     """Run folders to merge; accepts folders dropped from the file explorer."""
     foldersDropped = QtCore.pyqtSignal(list)
@@ -431,6 +538,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._lbl_summary.setWordWrap(True)
         self._lbl_summary.setTextFormat(QtCore.Qt.RichText)
         self._lbl_summary.setStyleSheet(f"color:{TEXT_PRI}; font-size:15px;")
+        self._cfg_edit.setFont(QtGui.QFont("Consolas", 10))
         cl.addWidget(self._lbl_summary)
 
         self._lbl_warn = QtWidgets.QLabel("")
@@ -440,6 +548,15 @@ class BatchSweepPanel(QtWidgets.QWidget):
             f"color:{AMBER}; background-color:{AMBER_LT}; border:1px solid "
             f"{AMBER}; border-radius:6px; padding:8px 10px; font-size:14px;")
         self._lbl_warn.hide()
+        self._warn_btn = QtWidgets.QPushButton("")
+        self._warn_btn.setCheckable(True)
+        self._warn_btn.setCursor(QtCore.Qt.PointingHandCursor)
+        self._warn_btn.setStyleSheet(
+            f"QPushButton {{ color:{AMBER}; background-color:{AMBER_LT}; border:1px solid "
+            f"{AMBER}; border-radius:6px; padding:6px 10px; font-size:14px; text-align:left; }}")
+        self._warn_btn.toggled.connect(self._on_warn_toggled)
+        self._warn_btn.hide()
+        cl.addWidget(self._warn_btn)
         cl.addWidget(self._lbl_warn)
 
         self._preview_table = QtWidgets.QTableWidget()
@@ -485,9 +602,35 @@ class BatchSweepPanel(QtWidgets.QWidget):
         example_row.addWidget(example_combos_btn)
         example_row.addStretch()
         hb.addLayout(example_row)
-        cl.addWidget(make_collapsible(help_body, "Config file format (grid / combo list)"))
+        # The format help sits next to "How it works" at the top of the panel.
+        self._layout.insertWidget(3, make_collapsible(
+            help_body, "Config file format (grid / combo list)"))
 
         self._layout.addWidget(cfg_box)
+
+        # Compact stand-in for the configuration while a sweep runs.
+        self._cfg_compact = QtWidgets.QFrame()
+        self._cfg_compact.setObjectName("cfg_compact")
+        self._cfg_compact.setStyleSheet(
+            f"QFrame#cfg_compact {{ background:{GRAY_CARD}; border:1px solid {GRAY_LINE};"
+            f" border-radius:10px; }}")
+        cc = QtWidgets.QHBoxLayout(self._cfg_compact)
+        cc.setContentsMargins(14, 8, 14, 8)
+        self._lbl_compact = QtWidgets.QLabel("")
+        self._lbl_compact.setTextFormat(QtCore.Qt.RichText)
+        self._lbl_compact.setStyleSheet(f"color:{TEXT_PRI}; font-size:14px;")
+        cc.addWidget(self._lbl_compact, 1)
+        self._compact_btn = QtWidgets.QPushButton("▸ Details")
+        self._compact_btn.setCheckable(True)
+        self._compact_btn.setCursor(QtCore.Qt.PointingHandCursor)
+        self._compact_btn.setStyleSheet(
+            f"QPushButton {{ border:none; background:transparent; color:{BLUE};"
+            f" font-size:14px; font-weight:600; }}")
+        self._compact_btn.toggled.connect(self._on_compact_toggled)
+        cc.addWidget(self._compact_btn)
+        self._cfg_compact.hide()
+        self._cfg_box = cfg_box
+        self._layout.addWidget(self._cfg_compact)
 
         # ── Additional tools: collapsed by default so the batch itself reads
         # as the panel's only required input ──
@@ -496,7 +639,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._layout.addWidget(tools_title)
         tools_desc = make_label(
             "Independent of the sweep above — each works on run folders that "
-            "already exist. Click a title to open it.", color=TEXT_SEC)
+            "already exist. Click a card to open it.", color=TEXT_SEC)
         tools_desc.setWordWrap(True)
         self._layout.addWidget(tools_desc)
 
@@ -548,9 +691,8 @@ class BatchSweepPanel(QtWidgets.QWidget):
         merge_row.addWidget(self._merge_btn)
         ml.addLayout(merge_row)
 
-        self._layout.addWidget(self._tool_section(
-            "Merge existing runs",
-            "Merge runs made by hand into one unique-sequences FASTA.", merge_box))
+        tools = [("Merge existing runs",
+                  "Merge runs made by hand into one unique-sequences FASTA.", merge_box)]
 
         # ── Compare two runs (per-sample A/B report) ──
         cmp_box = QtWidgets.QGroupBox()
@@ -603,9 +745,8 @@ class BatchSweepPanel(QtWidgets.QWidget):
         cmp_row.addWidget(self._cmp_btn)
         cml.addLayout(cmp_row)
 
-        self._layout.addWidget(self._tool_section(
-            "Compare two runs",
-            "Per-sample A/B report: barcodes gained, lost or changed.", cmp_box))
+        tools.append(("Compare two runs",
+                      "Per-sample A/B report: barcodes gained, lost or changed.", cmp_box))
         self._cmp_batch_dir = ""
 
         # ── Coverage report (minimal combination set) ──
@@ -651,58 +792,124 @@ class BatchSweepPanel(QtWidgets.QWidget):
         cov_row.addWidget(self._cov_btn)
         cvl.addLayout(cov_row)
 
-        self._layout.addWidget(self._tool_section(
-            "Coverage report (minimal combination set)",
-            "After BLAST + Best Sequence: the fewest combinations that recover "
-            "every identified sequence.", cov_box))
+        tools.append(("Coverage report (minimal combination set)",
+                      "After BLAST + Best Sequence: the fewest combinations that recover "
+                      "every identified sequence.", cov_box))
+        self._build_tools(tools)
         self._layout.addStretch()
 
-        # ── Progress bars: overall (combinations) + current iteration (%) ──
-        # Outside the scroll area, pinned above the log, so the log appearing
-        # (which shrinks the scroll viewport) can't push them out of view.
+        # ── Sweep view: progress cards + one row per combination + folded log ──
+        # Outside the scroll area so it stays visible; a splitter lets the
+        # table/log be dragged taller during long batches.
         self._bottom = QtWidgets.QWidget()
         pl = QtWidgets.QVBoxLayout(self._bottom)
-        pl.setContentsMargins(0, 8, 0, 0)
-        pl.setSpacing(6)
-        bars = QtWidgets.QVBoxLayout()
-        bars.setContentsMargins(20, 0, 20, 0)
-        bars.setSpacing(6)
-        pl.addLayout(bars)
+        pl.setContentsMargins(20, 8, 20, 8)
+        pl.setSpacing(8)
 
-        self._progress = QtWidgets.QProgressBar()
-        self._progress.setRange(0, 1)
-        self._progress.setValue(0)
-        self._progress.setTextVisible(True)
-        self._progress.hide()
-        bars.addWidget(self._progress)
+        self._sweep_view = QtWidgets.QWidget()
+        sv = QtWidgets.QVBoxLayout(self._sweep_view)
+        sv.setContentsMargins(0, 0, 0, 0)
+        sv.setSpacing(8)
 
-        self._run_progress = QtWidgets.QProgressBar()
-        self._run_progress.setRange(0, 100)
-        self._run_progress.setValue(0)
-        self._run_progress.setTextVisible(True)
-        self._run_progress.setFormat("Current run: %p%")
-        self._run_progress.hide()
-        bars.addWidget(self._run_progress)
+        top_cards = QtWidgets.QHBoxLayout()
+        top_cards.setSpacing(8)
+        self._card_comb = _SweepCard("Combination", bar=True)
+        self._card_elapsed = _SweepCard("Elapsed")
+        self._card_eta = _SweepCard("ETA")
+        self._card_run = _SweepCard("Current run", bar=True)
+        for c in (self._card_comb, self._card_elapsed, self._card_eta, self._card_run):
+            top_cards.addWidget(c, 1)
+        sv.addLayout(top_cards)
 
-        # ── Live log (outside scroll, same convention as other panels) ──
+        sum_cards = QtWidgets.QHBoxLayout()
+        sum_cards.setSpacing(8)
+        self._card_best = _SweepCard("Best so far", accent=True)
+        self._card_range = _SweepCard("Range")
+        self._card_avg = _SweepCard("Average duration")
+        for c in (self._card_best, self._card_range, self._card_avg):
+            sum_cards.addWidget(c, 1)
+        sv.addLayout(sum_cards)
+
+        self._lbl_params = QtWidgets.QLabel("")
+        self._lbl_params.setWordWrap(True)
+        self._lbl_params.setTextFormat(QtCore.Qt.RichText)
+        self._lbl_params.setStyleSheet(f"color:{TEXT_SEC}; font-size:13px;")
+        sv.addWidget(self._lbl_params)
+
+        runs_head = QtWidgets.QHBoxLayout()
+        self._lbl_runs_count = make_label("", size=13, color=TEXT_SEC)
+        runs_head.addWidget(self._lbl_runs_count)
+        runs_head.addStretch()
+        self._export_btn = QtWidgets.QPushButton("Export CSV")
+        self._export_btn.setObjectName("secondary_btn")
+        self._export_btn.setFixedHeight(38)
+        self._export_btn.clicked.connect(self._export_runs_csv)
+        runs_head.addWidget(self._export_btn)
+        sv.addLayout(runs_head)
+
+        self._runs_table = QtWidgets.QTableWidget()
+        self._runs_table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
+        self._runs_table.setSelectionMode(QtWidgets.QAbstractItemView.NoSelection)
+        self._runs_table.verticalHeader().setVisible(False)
+        self._runs_table.horizontalHeader().setStretchLastSection(True)
+        self._runs_table.setMinimumHeight(150)
+        self._runs_table.setSizePolicy(
+            QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Expanding)
+        self._runs_table.setStyleSheet(
+            f"QTableWidget {{ background:{WHITE}; border:1px solid {GRAY_LINE};"
+            f" border-radius:8px; font-size:13px; gridline-color:{GRAY_LINE}; }}"
+            f"QHeaderView::section {{ background:{GRAY_BG}; color:{TEXT_SEC};"
+            f" font-weight:600; border:none; border-bottom:1px solid {GRAY_LINE};"
+            f" padding:4px 8px; }}")
+        sv.addWidget(self._runs_table, 1)
+        self._sweep_view.hide()
+        pl.addWidget(self._sweep_view, 1)
+
+        # Detailed log: folded while a sweep runs (the table carries the
+        # results); the other tools of the panel log here and open it.
+        log_head = QtWidgets.QHBoxLayout()
+        self._log_toggle = QtWidgets.QToolButton()
+        self._log_toggle.setCheckable(True)
+        self._log_toggle.setCursor(QtCore.Qt.PointingHandCursor)
+        self._log_toggle.setStyleSheet(
+            f"QToolButton {{ border:none; background:transparent; color:{BLUE};"
+            f" font-size:15px; font-weight:500; padding:2px 0; }}"
+            f"QToolButton:hover {{ text-decoration: underline; }}")
+        self._log_toggle.toggled.connect(self._on_log_toggled)
+        log_head.addWidget(self._log_toggle)
+        log_head.addStretch()
+        self._log_copy_btn = QtWidgets.QPushButton("Copy log")
+        self._log_copy_btn.setObjectName("secondary_btn")
+        self._log_copy_btn.setFixedHeight(36)
+        self._log_copy_btn.clicked.connect(self._copy_log)
+        log_head.addWidget(self._log_copy_btn)
+        pl.addLayout(log_head)
+
         self._log = QtWidgets.QPlainTextEdit()
         self._log.setReadOnly(True)
         self._log.setFont(QtGui.QFont("Consolas", 9))
         self._log.setMinimumHeight(120)
+        self._log.setMaximumHeight(280)
         self._log.setSizePolicy(
-            QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Expanding
+            QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Preferred
         )
         self._log.setStyleSheet(
             f"QPlainTextEdit {{ background:{GRAY_BG}; border:1px solid {GRAY_LINE}; "
-            f"border-radius:6px; padding:6px; color:{TEXT_PRI}; margin:0 20px 8px 20px; "
+            f"border-radius:6px; padding:6px; color:{TEXT_PRI}; "
             f"font-family:'Consolas','Courier New',monospace; }}"
         )
-        self._log.hide()
-        pl.addWidget(self._log, 1)
+        pl.addWidget(self._log)
+        self._log_toggle.setChecked(False)
+        self._on_log_toggled(False)
         self._splitter.addWidget(self._bottom)
         self._splitter.setStretchFactor(0, 1)
         self._splitter.setStretchFactor(1, 0)
         self._bottom.hide()
+
+        self._runs = {}            # combination index -> state of its run
+        self._run_vkeys = []       # swept parameters (one table column each)
+        self._run_t0 = None
+        self._cur_idx = None
 
         self._start_time = 0.0
         self._elapsed_timer = QtCore.QTimer(self)
@@ -773,6 +980,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._prog_done = 0
         self._prog_total = 0
         self._prog_base = None   # combos already done when this session started (resume)
+        self._n_notes = 0
         self._dataset_loaded = False
         self._running = False
         self._live = False
@@ -894,6 +1102,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._cfg_edit.setText(path)
         self._cfg_edit.blockSignals(False)
         self._cfg_edit.setToolTip(path)
+        self._cfg_edit.setCursorPosition(0)
         self._cfg_clear_btn.setVisible(bool(path))
 
     def _clear_cfg(self):
@@ -964,6 +1173,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
         combos = self._combos
         if not combos:
             self._lbl_warn.hide()
+            self._warn_btn.hide()
             return
         notes = []
         n = len(combos)
@@ -1006,9 +1216,13 @@ class BatchSweepPanel(QtWidgets.QWidget):
                              f"identical runs.")
         if notes:
             self._lbl_warn.setText("<br>".join("• " + t for t in notes))
-            self._lbl_warn.show()
+            self._n_notes = len(notes)
+            self._warn_btn.setText(self._warn_text(self._warn_btn.isChecked()))
+            self._warn_btn.show()
+            self._lbl_warn.setVisible(self._warn_btn.isChecked())
         else:
             self._lbl_warn.hide()
+            self._warn_btn.hide()
 
     def _save_template(self, dialog_title: str, default_name: str,
                        template_path: str, fallback: str):
@@ -1077,48 +1291,6 @@ class BatchSweepPanel(QtWidgets.QWidget):
             QtWidgets.QMessageBox.No)
         if reply == QtWidgets.QMessageBox.Yes:
             self.stopNowRequested.emit()
-
-    # ── Collapsible tool sections ────────────────────────────────────────
-    def _tool_section(self, title: str, subtitle: str,
-                      body: QtWidgets.QWidget) -> QtWidgets.QWidget:
-        """Card with a clickable '▸ title — subtitle' header that shows or
-        hides *body*; starts collapsed."""
-        card = QtWidgets.QFrame()
-        card.setObjectName("toolSection")
-        card.setStyleSheet(
-            f"QFrame#toolSection {{ background:transparent; border:1px solid {GRAY_LINE};"
-            f" border-radius:10px; }}")
-        lay = QtWidgets.QVBoxLayout(card)
-        lay.setContentsMargins(12, 8, 12, 8)
-        lay.setSpacing(4)
-
-        # QPushButton (not QToolButton) so text-align:left is honoured.
-        btn = QtWidgets.QPushButton()
-        btn.setCheckable(True)
-        btn.setCursor(QtCore.Qt.PointingHandCursor)
-        btn.setStyleSheet(
-            "QPushButton { border:none; background:transparent; text-align:left;"
-            f" color:{TEXT_PRI}; font-size:16px; font-weight:600; padding:6px 0; }}"
-            f"QPushButton:hover {{ color:{BLUE}; }}"
-            "QPushButton:checked { background:transparent; }")
-        sub = make_label(subtitle, size=14, color=TEXT_SEC)
-        sub.setWordWrap(True)
-        sub.setContentsMargins(20, 0, 0, 4)
-        body.setStyleSheet("QGroupBox { border:none; margin-top:0; }")
-
-        def _sync(on):
-            btn.setText(("▾  " if on else "▸  ") + title)
-            body.setVisible(on)
-            sub.setVisible(not on)
-        btn.toggled.connect(_sync)
-
-        lay.addWidget(btn)
-        lay.addWidget(sub)
-        lay.addWidget(body)
-        # After the widgets are parented: setVisible(True) on a parentless
-        # widget would flash it as a top-level window at startup.
-        _sync(False)
-        return card
 
     # ── Compare two runs ─────────────────────────────────────────────────
 
@@ -1307,53 +1479,335 @@ class BatchSweepPanel(QtWidgets.QWidget):
 
     # ── Public API (called by MainWindow) ──────────────────────────────────
 
-    def _show_bottom(self):
-        if self._bottom.isHidden():
+    def _show_bottom(self, tall: bool = False):
+        first = self._bottom.isHidden()
+        if first:
             self._bottom.show()
+        if first or tall:
             total = max(self._splitter.height(), 400)
-            self._splitter.setSizes([total - 300, 300])
+            bottom = int(total * 0.55) if tall else 300
+            self._splitter.setSizes([total - bottom, bottom])
+
+    def _on_log_toggled(self, on: bool):
+        self._log_toggle.setText(("▾  " if on else "▸  ") + "Detailed log")
+        self._log.setVisible(on)
+        self._log_copy_btn.setVisible(on)
+
+    def _copy_log(self):
+        QtWidgets.QApplication.clipboard().setText(self._log.toPlainText())
+
+    def _on_warn_toggled(self, on: bool):
+        self._lbl_warn.setVisible(on)
+        self._warn_btn.setText(self._warn_text(on))
+
+    def _warn_text(self, open_: bool) -> str:
+        n = self._n_notes
+        word = "note" if n == 1 else "notes"
+        return f"{'▾' if open_ else '▸'}  ⚠ {n} {word} about this config"
+
+    def _on_compact_toggled(self, on: bool):
+        self._compact_btn.setText(("▾ " if on else "▸ ") + "Details")
+        self._cfg_box.setVisible(on)
+
+    def _build_tools(self, tools):
+        """Row of cards (one per tool); clicking one opens its body below."""
+        row = QtWidgets.QHBoxLayout()
+        row.setSpacing(10)
+        self._tool_cards = []
+        self._tool_bodies = []
+        for title, subtitle, body in tools:
+            card = _ToolCard(title, subtitle)
+            card.clicked.connect(lambda c=card: self._toggle_tool(c))
+            row.addWidget(card, 1)
+            self._tool_cards.append(card)
+            self._tool_bodies.append(body)
+        self._layout.addLayout(row)
+        for body in self._tool_bodies:
+            self._layout.addWidget(body)
+            body.hide()
+
+    def _toggle_tool(self, card):
+        was_open = not self._tool_bodies[self._tool_cards.index(card)].isHidden()
+        for c, body in zip(self._tool_cards, self._tool_bodies):
+            on = (c is card) and not was_open
+            c.set_open(on)
+            body.setVisible(on)
 
     def append_log(self, text: str, level: str = "info"):
         self._show_bottom()
-        self._log.show()
+        if not self._running and not self._log_toggle.isChecked():
+            self._log_toggle.setChecked(True)   # merge/compare/coverage results
         self._log.appendPlainText(text)
+
+    # ── Sweep progress cards ─────────────────────────────────────────────
 
     def set_progress(self, done: int, total: int, finished: bool = False):
         """`done` = combinations already completed, which is what drives the
-        bar percentage; while the batch runs the label names the combination
+        bar percentage; while the batch runs the card names the combination
         in flight (1-based), which is `done + 1`."""
         self._show_bottom()
-        self._progress.show()
-        self._progress.setRange(0, max(total, 1))
-        self._progress.setValue(done)
+        self._sweep_view.show()
         self._prog_done, self._prog_total = done, total
         if self._prog_base is None:
             self._prog_base = done   # resumed batches start with some already done
         if finished:
-            self._progress.setFormat(
-                f"Completed {done}/{total}  —  %p%  —  {self.elapsed_str()}")
+            self._card_comb.set_value(
+                f"{done} / {total}", "stopped" if done < total else "completed")
+            self._card_comb.set_bar(done, total)
+            self._card_elapsed.set_value(self.elapsed_str(), "total")
+            self._card_eta.set_value("—", "")
+            self._card_run.set_value("—", "")
+            self._card_run.set_bar(0)
         else:
             self._update_progress_text()
             self.set_run_progress(0)
 
     def _update_progress_text(self):
-        """'Combination N/T — %  — elapsed — ETA'. The ETA averages only the
+        """Combination N/T, elapsed and ETA cards. The ETA averages only the
         combinations completed in THIS session (not ones carried over from
         before a resume), so it is blank until the first one finishes."""
         done, total = self._prog_done, self._prog_total
-        text = f"Combination {min(done + 1, total)}/{total}  —  %p%  —  {self.elapsed_str()}"
+        pct = int(done * 100 / total) if total else 0
+        self._card_comb.set_value(f"{min(done + 1, total)} / {total}", f"{pct}% completed")
+        self._card_comb.set_bar(done, total)
+        self._card_elapsed.set_value(self.elapsed_str(), "since the sweep started")
         ran = done - (self._prog_base or 0)
         if ran > 0 and self._start_time:
             avg = (time.monotonic() - self._start_time) / ran
-            text += f"  —  ETA ~{self.format_elapsed(int(avg * (total - done)))}"
-        self._progress.setFormat(text)
+            self._card_eta.set_value(
+                "~" + self.format_elapsed(int(avg * (total - done))),
+                f"≈ {self.format_elapsed(int(avg))} per run")
+        else:
+            self._card_eta.set_value("—", "after the first run")
+        self._update_cur_row()
 
     def set_run_progress(self, pct: int):
         """Progress (0-100) of the combination currently running — phases of
         that one analysis, not how many combinations are done."""
         self._show_bottom()
-        self._run_progress.show()
-        self._run_progress.setValue(max(0, min(100, pct)))
+        pct = max(0, min(100, pct))
+        self._card_run.set_value(
+            f"{pct}%", f"combination {min(self._prog_done + 1, max(self._prog_total, 1))}")
+        self._card_run.set_bar(pct)
+        r = self._runs.get(self._cur_idx)
+        if r is not None and r["state"] == "running":
+            r["pct"] = pct
+            self._update_cur_row()
+
+    # ── Per-run table ────────────────────────────────────────────────────
+
+    def init_runs(self, combos, done=None, resumed: bool = False):
+        """Start the per-run view: one row per combination (all of them, not
+        only the latest). `done` maps combination index -> completed-run
+        record when resuming."""
+        done = done or {}
+        combos = [dict(c) for c in combos]
+        keys = []
+        for c in combos:
+            for k in c:
+                if k not in keys:
+                    keys.append(k)
+        vary = [k for k in keys if len({c.get(k) for c in combos}) > 1]
+        fixed = [(k, combos[0].get(k)) for k in keys if k not in vary]
+        self._run_vkeys = vary
+        self._runs = {i: {"state": "pending", "secs": None, "n": None,
+                          "reused": None, "pct": 0} for i in range(len(combos))}
+        for idx, rec in done.items():
+            if idx in self._runs:
+                self._runs[idx].update(state="done", n=rec.get("n_filt"))
+        self._cur_idx = None
+        self._run_t0 = None
+
+        import html
+        fixed_txt = "  ·  ".join(f"{html.escape(str(k))} {html.escape(str(v))}"
+                                 for k, v in fixed) or "—"
+        vary_txt = ", ".join(html.escape(k) for k in vary) or "—"
+        self._lbl_params.setText(f"Fixed: {fixed_txt}<br><b>Varies:</b> {vary_txt}")
+
+        name = "resumed sweep" if resumed or not self._cfg_path \
+            else os.path.basename(self._cfg_path)
+        shape = "grid" if self._cfg_mode == "grid" else "list"
+        self._lbl_compact.setText(
+            f"<b>{html.escape(name)}</b>  ·  {len(combos)} combination(s)"
+            + ("" if resumed or not self._cfg_path else f"  ·  {shape}"))
+        self._lbl_compact.setToolTip(self._cfg_path)
+
+        t = self._runs_table
+        t.setSortingEnabled(False)
+        t.clear()
+        heads = ["#"] + vary + ["Time", "Barcodes", "Δ best", "Status"]
+        t.setColumnCount(len(heads))
+        t.setRowCount(len(combos))
+        t.setHorizontalHeaderLabels(heads)
+        for i, c in enumerate(combos):
+            it = _NumItem(str(i + 1))
+            it.setData(QtCore.Qt.UserRole, i)
+            t.setItem(i, 0, it)
+            for j, k in enumerate(vary, start=1):
+                txt = str(c.get(k, "(panel)"))
+                pit = _NumItem(txt)
+                pit.setData(QtCore.Qt.UserRole, _num_or_text(txt))
+                t.setItem(i, j, pit)
+            for col in range(len(vary) + 1, len(heads)):
+                t.setItem(i, col, _NumItem(""))
+        t.horizontalHeader().setSortIndicator(0, QtCore.Qt.AscendingOrder)
+        t.setSortingEnabled(True)
+        self._refresh_runs()
+        t.resizeColumnsToContents()
+        self._sweep_view.show()
+
+    def _cols(self):
+        n = len(self._run_vkeys)
+        return {"time": n + 1, "n": n + 2, "delta": n + 3, "status": n + 4}
+
+    def _rows_by_index(self):
+        t = self._runs_table
+        return {t.item(r, 0).data(QtCore.Qt.UserRole): r for r in range(t.rowCount())}
+
+    def _status_text(self, r) -> str:
+        st = r["state"]
+        if st == "running":
+            return f"Running {r.get('pct', 0)}%"
+        if st == "done":
+            if r.get("reused") is True:
+                return "Done · Phase 1 reused"
+            if r.get("reused") is None:
+                return "Done (earlier session)"
+            return "Done"
+        if st == "skipped":
+            return "Skipped (invalid)"
+        return "Pending"
+
+    def _time_text(self, r) -> str:
+        secs = r.get("secs")
+        if r["state"] == "running" and self._run_t0:
+            secs = int(time.monotonic() - self._run_t0)
+        return self.format_elapsed(secs) if secs is not None else "—"
+
+    def _refresh_runs(self):
+        """Repaint every row (the Δ-to-best column and the highlight depend on
+        all of them) and the summary cards."""
+        t = self._runs_table
+        if t.rowCount() != len(self._runs):
+            return
+        cols = self._cols()
+        done = {i: r for i, r in self._runs.items()
+                if r["state"] == "done" and r["n"] is not None}
+        best = max((r["n"] for r in done.values()), default=None)
+        t.setSortingEnabled(False)
+        rows = self._rows_by_index()
+        for i, r in self._runs.items():
+            row = rows[i]
+            is_best = i in done and r["n"] == best
+            if i in done:
+                delta = "best" if is_best else f"−{best - r['n']}"
+                dval = 0 if is_best else r["n"] - best
+            else:
+                delta, dval = "—", -1e9
+            texts = {
+                "time": (self._time_text(r), r["secs"] if r.get("secs") is not None else -1),
+                "n": (str(r["n"]) if i in done else "—", r["n"] if i in done else -1),
+                "delta": (delta, dval),
+                "status": (self._status_text(r), 0),
+            }
+            for key, (txt, val) in texts.items():
+                it = t.item(row, cols[key])
+                it.setText(txt)
+                it.setData(QtCore.Qt.UserRole, val)
+            bg, fg = QtGui.QBrush(), QtGui.QBrush()
+            if r["state"] == "running":
+                bg, fg = QtGui.QBrush(QtGui.QColor(BLUE_LIGHT)), QtGui.QBrush(QtGui.QColor(BLUE))
+            elif is_best:
+                bg, fg = QtGui.QBrush(QtGui.QColor(CYAN_LT)), QtGui.QBrush(QtGui.QColor(CYAN))
+            elif r["state"] in ("pending", "skipped"):
+                fg = QtGui.QBrush(QtGui.QColor(TEXT_HINT))
+            for col in range(t.columnCount()):
+                it = t.item(row, col)
+                it.setBackground(bg)
+                it.setForeground(fg)
+        t.setSortingEnabled(True)
+
+        # Summary cards
+        ns = [r["n"] for r in done.values()]
+        if ns:
+            tied = [i for i, r in done.items() if r["n"] == best]
+            self._card_best.set_value(
+                str(best),
+                f"run #{min(tied) + 1}" + (f" (+{len(tied) - 1} tied)" if len(tied) > 1 else ""))
+            lo, hi = min(ns), max(ns)
+            self._card_range.set_value(f"{lo}" if lo == hi else f"{lo} – {hi}",
+                                       "barcodes in consensus_filtered.fa")
+        else:
+            self._card_best.set_value("—", "")
+            self._card_range.set_value("—", "")
+        secs = [r["secs"] for r in done.values() if r.get("secs") is not None]
+        reused = sum(1 for r in done.values() if r.get("reused") is True)
+        if secs:
+            self._card_avg.set_value(self.format_elapsed(int(sum(secs) / len(secs))),
+                                     f"Phase 1 reused in {reused} run(s)")
+        else:
+            self._card_avg.set_value("—", "")
+        total = len(self._runs)
+        self._lbl_runs_count.setText(f"{len(done)} of {total} combination(s) done")
+
+    def _update_cur_row(self):
+        """Cheap live update of the running row (time, percent)."""
+        r = self._runs.get(self._cur_idx)
+        if r is None or r["state"] != "running":
+            return
+        row = self._rows_by_index().get(self._cur_idx)
+        if row is None:
+            return
+        cols = self._cols()
+        t = self._runs_table
+        t.item(row, cols["time"]).setText(self._time_text(r))
+        t.item(row, cols["status"]).setText(self._status_text(r))
+
+    def run_started(self, idx: int, phase1_reused: bool):
+        r = self._runs.get(idx)
+        if r is None:
+            return
+        self._cur_idx = idx
+        self._run_t0 = time.monotonic()
+        r.update(state="running", pct=0, reused=bool(phase1_reused), secs=None, n=None)
+        self._refresh_runs()
+        row = self._rows_by_index().get(idx)
+        if row is not None:
+            self._runs_table.scrollToItem(self._runs_table.item(row, 0))
+
+    def run_finished(self, idx: int, secs: int, n_filt: int):
+        r = self._runs.get(idx)
+        if r is None:
+            return
+        r.update(state="done", secs=secs, n=n_filt, pct=100)
+        self._cur_idx = None
+        self._run_t0 = None
+        self._refresh_runs()
+
+    def run_skipped(self, idx: int):
+        r = self._runs.get(idx)
+        if r is not None:
+            r["state"] = "skipped"
+            self._refresh_runs()
+
+    def _export_runs_csv(self):
+        t = self._runs_table
+        if not t.rowCount():
+            return
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self, "Export sweep runs", os.path.join(self._last_outdir or _get_base_dir(),
+                                                    "sweep_runs.csv"), "CSV (*.csv)")
+        if not path:
+            return
+        import csv
+        try:
+            with open(path, "w", encoding="utf-8", newline="") as fh:
+                w = csv.writer(fh)
+                w.writerow([t.horizontalHeaderItem(c).text() for c in range(t.columnCount())])
+                for r in range(t.rowCount()):
+                    w.writerow([t.item(r, c).text() for c in range(t.columnCount())])
+        except OSError as e:
+            QtWidgets.QMessageBox.warning(self, "Could not save file", str(e))
 
     def set_running(self, running: bool):
         self._running = running
@@ -1364,17 +1818,29 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._sync_merge_buttons()
         self._sync_cmp_btn()
         self._sync_cov_btn()
+        self._cfg_compact.setVisible(running)
         if running:
-            self._show_bottom()
+            self._compact_btn.setChecked(False)
+            self._cfg_box.hide()
+            self._show_bottom(tall=True)
+            self._sweep_view.show()
             self._log.clear()
-            self._log.show()
+            self._log_toggle.setChecked(False)
             self._open_folder_btn.hide()
             self._prog_base = None
             self._start_time = time.monotonic()
             self._elapsed_timer.start()
         else:
             self._elapsed_timer.stop()
-            self._run_progress.hide()
+            self._cfg_box.show()
+            self._card_run.set_value("—", "")
+            self._card_run.set_bar(0)
+            r = self._runs.get(self._cur_idx)
+            if r is not None and r["state"] == "running":
+                r.update(state="pending", pct=0)   # cut off mid-run: not done
+                self._cur_idx = None
+                self._run_t0 = None
+                self._refresh_runs()
 
     @staticmethod
     def format_elapsed(seconds: int) -> str:
@@ -1392,7 +1858,6 @@ class BatchSweepPanel(QtWidgets.QWidget):
         return self.format_elapsed(int(time.monotonic() - self._start_time))
 
     def _tick_elapsed(self):
-        self._progress.setToolTip(f"Elapsed: {self.elapsed_str()}")
         if self._running and self._prog_total:
             self._update_progress_text()
 

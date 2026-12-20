@@ -196,7 +196,7 @@ import subprocess
 import xlsxwriter
 import itertools
 import edlib
-from collections import Counter
+from collections import Counter, deque
 from typing import Dict, List, Optional, Tuple
 from PyQt5 import QtCore
 
@@ -740,6 +740,10 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
 #phase_row[state="done"] {{
     border-color: {GREEN_MID};
     background-color: {GREEN_LT};
+}}
+#phase_row[state="done"] QLabel#phase_icon {{
+    border-radius: 14px; background-color: {GREEN_LT}; color: {GREEN};
+    font-size: 12px; font-weight: 700;
 }}
 
 /* ── Dialogs and buttons ── */
@@ -4674,6 +4678,7 @@ class PhaseRow(QtWidgets.QFrame):
 
         self._phase_id = phase_id
         self._icon = QtWidgets.QLabel(phase_id)
+        self._icon.setObjectName("phase_icon")
         self._icon.setFixedSize(28, 28)
         self._icon.setAlignment(QtCore.Qt.AlignCenter)
 
@@ -4712,6 +4717,8 @@ class PhaseRow(QtWidgets.QFrame):
         self._is_pending = (state == "pending")
         self.setProperty("state", state)
         refresh_style(self)
+        refresh_style(self._icon)   # descendant selectors depend on the row's state
+        refresh_style(self._bar)
 
         if state == "pending":
             self._icon.setText(self._phase_id)
@@ -4719,9 +4726,7 @@ class PhaseRow(QtWidgets.QFrame):
             self._bar.setValue(0)
             self._detail_lbl.setText(_tr("PhaseRow", "Waiting"))
         elif state == "done":
-            self._icon.setStyleSheet(
-                f"border-radius:14px; background:{GREEN_LT}; color:{GREEN}; font-size:12px; font-weight:700;"
-            )
+            self._icon.setStyleSheet("")   # QSS: #phase_row[state="done"] QLabel#phase_icon
             self._icon.setText("✓")
             self._bar.setValue(100)
         elif state == "current":
@@ -4976,6 +4981,9 @@ class ProgressPanel(QtWidgets.QWidget):
         # don't grow the QTextEdit unboundedly and slow the GUI down; the full
         # log is always preserved in log.txt.
         self._log.document().setMaximumBlockCount(5000)
+        # Raw (time, message, level) of what is shown, so the colours can be
+        # redone when the theme changes (the HTML carries its own colours).
+        self._log_entries = deque(maxlen=5000)
         self._log.setMinimumHeight(200)
         self._log.setSizePolicy(
             QtWidgets.QSizePolicy.Expanding,
@@ -5076,6 +5084,7 @@ class ProgressPanel(QtWidgets.QWidget):
         self._cycle_timer_card.setVisible(False)
         self._cycle_card.setVisible(False)
         self._log.clear()
+        self._log_entries.clear()
         self._mode = "conventional"
         self._non_coi = False
         ctx = "ProgressPanel"
@@ -5105,6 +5114,7 @@ class ProgressPanel(QtWidgets.QWidget):
         the accumulated time since the beginning of the entire process."""
         self._ok_current = 0
         self._log.clear()
+        self._log_entries.clear()
         self._mode = "conventional"
         self._non_coi = False
         ctx = "ProgressPanel"
@@ -5281,14 +5291,40 @@ class ProgressPanel(QtWidgets.QWidget):
         except (ValueError, AttributeError):
             return 0
 
-    def append_log(self, message: str, level="info"):
-        ts = datetime.datetime.now().strftime("%H:%M:%S")
-        color_map = {"ok": GREEN, "error": RED, "warn": AMBER, "info": BLUE}
-        color = color_map.get(level, TEXT_SEC)
-        html = (
-            f'<span style="color:{TEXT_HINT};">{ts}</span>'
+    @staticmethod
+    def _log_line_html(ts: str, message: str, level: str) -> str:
+        """One log line as HTML, coloured for the current theme (the log's
+        rich text is not reached by ont_ui's style-sheet remapping)."""
+        if ont_ui.current_theme() == "dark":
+            time_c = ont_ui.tok("log_time")
+            color = {"ok": ont_ui.tok("log_ok"), "error": ont_ui.tok("log_err"),
+                     "warn": ont_ui.tok("log_warn"),
+                     "info": ont_ui.tok("log_info")}.get(level, ont_ui.tok("log_text"))
+        else:
+            time_c = TEXT_HINT
+            color = {"ok": GREEN, "error": RED, "warn": AMBER,
+                     "info": BLUE}.get(level, TEXT_SEC)
+        return (
+            f'<span style="color:{time_c};">{ts}</span>'
             f'&nbsp;&nbsp;<span style="color:{color};">{message}</span>'
         )
+
+    def refresh_log_theme(self):
+        """Repaint the lines already in the log with the current theme's colours."""
+        entries = list(self._log_entries)
+        self._log.setUpdatesEnabled(False)
+        try:
+            self._log.clear()
+            for ts, message, level in entries:
+                self._log.append(self._log_line_html(ts, message, level))
+        finally:
+            self._log.setUpdatesEnabled(True)
+        self._log.verticalScrollBar().setValue(self._log.verticalScrollBar().maximum())
+
+    def append_log(self, message: str, level="info"):
+        ts = datetime.datetime.now().strftime("%H:%M:%S")
+        self._log_entries.append((ts, message, level))
+        html = self._log_line_html(ts, message, level)
         QtCore.QMetaObject.invokeMethod(
             self._log, "append",
             QtCore.Qt.QueuedConnection,
@@ -6707,6 +6743,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._topbar.refresh_theme_button()
         self._sidebar.refresh_theme()
         self._refresh_title_icons()
+        self._panel_progress.refresh_log_theme()
         QtCore.QSettings(UI_SETTINGS_ORG, UI_SETTINGS_APP).setValue("ui/theme", theme)
 
     def _add_title_icons(self):
@@ -7684,6 +7721,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.analysisFinished.connect(self._on_batch_combo_finished)
         self._panel_progress.overallProgressChanged.connect(self._on_batch_run_progress)
         self._panel_batch_sweep.set_running(True)
+        self._panel_batch_sweep.init_runs(combos, done, resumed)
         if resumed:
             self._panel_batch_sweep.append_log(
                 f"Resuming sweep: {len(done)}/{len(combos)} combination(s) already "
@@ -7714,6 +7752,7 @@ class MainWindow(QtWidgets.QMainWindow):
             params = apply_overrides(self._batch_base_params, combo)
         except Exception as e:
             self._panel_batch_sweep.append_log(f"  Skipping combination (invalid): {e}")
+            self._panel_batch_sweep.run_skipped(self._batch_index)
             self._batch_index += 1
             self._run_next_batch_combo()
             return
@@ -7790,6 +7829,8 @@ class MainWindow(QtWidgets.QMainWindow):
             self._panel_batch_sweep.append_log(
                 "  Demultiplex parameters unchanged from the previous combination "
                 "— reusing its Phase 1 output.")
+        self._panel_batch_sweep.run_started(
+            self._batch_index, self._batch_reuse_phase1_source is not None)
 
         self._run_full_pipeline()
 
@@ -7813,6 +7854,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._panel_batch_sweep.append_log(
             f"    done in {self._panel_batch_sweep.format_elapsed(combo_elapsed)} "
             f"— consensus_filtered.fa: {n_filt} barcode(s)")
+        self._panel_batch_sweep.run_finished(self._batch_index, combo_elapsed, n_filt)
         if self._batch_current_tag in self._batch_run_meta:
             self._batch_run_meta[self._batch_current_tag]["n_filt"] = n_filt
             # Whether this run had 'Detect intra-sample sequence variants' on:

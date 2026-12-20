@@ -34,8 +34,15 @@ TOKENS = {
         "ground": "#1E1F26", "surface": "#272833", "sidebar": "#171821", "line": "#3A3D4A",
         "text": "#E6E6EB", "text_sec": "#9A9CA8", "text_hint": "#6E7080",
         "accent": "#4F46E5", "accent_fg": "#A5B4FC", "accent_tint": "#2A2C4A",
-        "card_border": "#4A4D5C", "hover": "#2F3140", "ok": "#34D399", "danger": "#F87171", "danger_bg": "#3A1E1E",
+        "card_border": "#4A4D5C", "hover": "#2F3140", "ok": "#67D4E8", "danger": "#F87171", "danger_bg": "#3A1E1E",
         "tooltip_bg": "#3A3D4A", "tooltip_fg": "#E6E6EB", "tooltip_border": "#4A4D5C",
+        # Finished phase card: muted cyan (cool family of the indigo accent,
+        # distinct from the active card's indigo tint).
+        "done_bg": "#1B2E38", "done_border": "#2D5666", "done_icon_bg": "#234352",
+        "done_fg": "#67D4E8", "done_bar": "#3FA9BF",
+        # Process log: darker ground and tints that read on it (>= 5:1).
+        "log_bg": "#1A1B23", "log_time": "#8B8EA0", "log_text": "#D4D5DE",
+        "log_ok": "#5FD3A6", "log_info": "#A5B4FC", "log_warn": "#F2B36B", "log_err": "#F08A8A",
     },
 }
 
@@ -73,6 +80,9 @@ _EXACT = {
         ("#854F0B", _FG): "#F2B36B",
         ("#EAF3DE", _BG): "#18302B", ("#FCEBEB", _BG): "#3A1E1E",
         ("#FAEEDA", _BG): "#3A2C17",
+        # Best run of a sweep: muted cyan, same family as the finished phase card.
+        ("#E3F4F8", _BG): "#1B2E38", ("#9AD6E3", _BORDER): "#2D5666",
+        ("#0E7490", _FG): "#67D4E8",
     },
 }
 
@@ -476,6 +486,22 @@ QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
 }}
 #theme_btn:hover {{ background-color: {t['hover']}; border-color: {t['accent']}; }}
 #topbar QLabel {{ color: {t['text_sec']}; }}
+""" + (_dark_css(t) if _THEME[0] == "dark" else "")
+
+
+def _dark_css(t) -> str:
+    """Dark-only rules: finished phase card in muted cyan, darker log ground.
+    Light theme keeps the base sheet (green card)."""
+    return f"""
+#phase_row[state="done"] {{
+    background-color: {t['done_bg']}; border-color: {t['done_border']};
+}}
+#phase_row[state="done"] QLabel#phase_icon {{
+    background-color: {t['done_icon_bg']}; color: {t['done_fg']};
+    border-radius: 14px; font-size: 12px; font-weight: 700;
+}}
+#phase_row[state="done"] QProgressBar::chunk {{ background-color: {t['done_bar']}; }}
+#log_area {{ background-color: {t['log_bg']}; }}
 """
 
 

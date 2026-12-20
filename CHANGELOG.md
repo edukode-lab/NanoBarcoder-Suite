@@ -22,6 +22,22 @@ adjustments).
   file is loaded, and the file-name label is blue, matching the loaded rows of
   Input files.
 
+### Changed (dark theme)
+- Finished phase card, sidebar "done" steps and best sweep run use a muted cyan
+  instead of green.
+- Process log: readable colours for time, info, ok, warning and error lines
+  (contrast >= 5:1) on a darker ground; lines already shown are recoloured
+  when the theme is switched.
+
+### Changed (Parameter Sweep)
+- Progress is shown in cards (combination, elapsed, ETA, current run) plus
+  best / range / average-duration cards, instead of text inside the bars.
+- New table with one row per combination (all of them): swept parameters,
+  time, barcodes in `consensus_filtered.fa`, difference to the best run,
+  status; sortable, exportable to CSV. The raw log is folded below it.
+- The configuration folds into one line while a sweep runs; config warnings
+  sit behind a toggle; the additional tools are cards that open on click.
+
 ### Added
 - Round ✓ badge beside the title of the multi-file drop zone once at least
   one file is loaded, the same confirmation shown in the Input files rows.

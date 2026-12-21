@@ -4,6 +4,7 @@ import time
 import datetime
 from typing import List
 from PyQt5 import QtCore, QtGui, QtWidgets
+import ont_ui
 from .shared import *
 from .shared import _tr, _get_base_dir, _profiles_dir
 from .batch_sweep import (load_batch_config, swept_keys, merge_runs, count_fasta_records,
@@ -11,6 +12,7 @@ from .batch_sweep import (load_batch_config, swept_keys, merge_runs, count_fasta
                           ineffective_keys, read_batch_state, read_batch_progress,
                           PHASE1_PARAM_KEYS)
 from .compare_runs_report import list_batch_runs, compare_runs
+from .sweep_form import SweepForm
 from .batch_coverage_report import run_coverage_report
 from .fasta_tools import _DragDropLineEdit
 
@@ -164,16 +166,27 @@ class _ToolCard(QtWidgets.QFrame):
     opens below the row of cards."""
     clicked = QtCore.pyqtSignal()
 
-    def __init__(self, title: str, subtitle: str, parent=None):
+    def __init__(self, title: str, subtitle: str, icon: str, parent=None):
         super().__init__(parent)
         self.setObjectName("tool_card")
+        # Only as tall as the text: spare height goes below the row.
+        self.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Maximum)
         self.setCursor(QtCore.Qt.PointingHandCursor)
-        self._title = title
         lay = QtWidgets.QVBoxLayout(self)
-        lay.setContentsMargins(12, 10, 12, 10)
-        lay.setSpacing(3)
-        self._t = make_label("", size=15, bold=True)
-        self._s = make_label(subtitle, size=13, color=TEXT_SEC)
+        lay.setContentsMargins(16, 16, 16, 16)
+        lay.setSpacing(8)
+        head = QtWidgets.QHBoxLayout()
+        badge = QtWidgets.QLabel()
+        # A mid accent reads on both themes, so it needs no redraw on switching.
+        badge.setPixmap(ont_ui.icon_pixmap(icon, "#6366F1", 34))
+        head.addWidget(badge)
+        head.addStretch()
+        self._chevron = make_label("", size=20, color=TEXT_SEC)
+        head.addWidget(self._chevron, 0, QtCore.Qt.AlignTop)
+        lay.addLayout(head)
+        self._t = make_label(title, size=18, bold=True)
+        self._t.setWordWrap(True)
+        self._s = make_label(subtitle, size=16, color=TEXT_SEC)
         self._s.setWordWrap(True)
         lay.addWidget(self._t)
         lay.addWidget(self._s)
@@ -181,15 +194,12 @@ class _ToolCard(QtWidgets.QFrame):
         self.set_open(False)
 
     def set_open(self, on: bool):
-        self._t.setText(("▾  " if on else "▸  ") + self._title)
-        if on:
-            self.setStyleSheet(
-                f"QFrame#tool_card {{ background:{BLUE_LIGHT}; border:1px solid {BLUE_MID};"
-                f" border-radius:10px; }}")
-        else:
-            self.setStyleSheet(
-                f"QFrame#tool_card {{ background:transparent; border:1px solid {GRAY_LINE};"
-                f" border-radius:10px; }}")
+        self._chevron.setText("▾" if on else "▸")
+        fill, edge = (BLUE_LIGHT, BLUE_MID) if on else (GRAY_CARD, GRAY_LINE)
+        self.setStyleSheet(
+            f"QFrame#tool_card {{ background:{fill}; border:1px solid {edge};"
+            f" border-radius:10px; }}"
+            f"QFrame#tool_card:hover {{ border:1px solid {BLUE_MID}; }}")
 
     def mousePressEvent(self, e):
         self.clicked.emit()
@@ -288,7 +298,7 @@ class _FolderSlot(QtWidgets.QFrame):
         head.addWidget(self._clear_btn)
         lay.addLayout(head)
 
-        self._lbl = make_label("", size=14, color=TEXT_HINT)
+        self._lbl = make_label("", size=16, color=TEXT_SEC)
         self._lbl.setWordWrap(True)
         lay.addWidget(self._lbl, 1)
 
@@ -305,11 +315,11 @@ class _FolderSlot(QtWidgets.QFrame):
     def _render(self):
         if self.folder:
             self._lbl.setText(self.label)
-            self._lbl.setStyleSheet(f"color:{TEXT_PRI}; font-size:14px;")
+            self._lbl.setStyleSheet(f"color:{TEXT_PRI}; font-size:16px;")
             self.setToolTip(self.folder)
         else:
             self._lbl.setText(self.HINT)
-            self._lbl.setStyleSheet(f"color:{TEXT_HINT}; font-size:14px;")
+            self._lbl.setStyleSheet(f"color:{TEXT_SEC}; font-size:16px;")
             self.setToolTip("")
         self._clear_btn.setVisible(bool(self.folder))
         self._set_state("filled" if self.folder else "empty")
@@ -465,8 +475,8 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._lbl_desc = make_label(
             "Optional, not a required step of the workflow. Starts from "
             "whatever is currently set in the Parameters card, and overrides "
-            "only the parameter(s) listed in the .cfg — so you only need to "
-            "list the ones you actually want to vary, not every field. Runs "
+            "only the parameter(s) you add below — so you only need to "
+            "add the ones you actually want to vary, not every field. Runs "
             "the current dataset once per combination of the grid (e.g. "
             "several Main consensus calling frequency / Min. secondary "
             "variant fraction / Variant tolerance values), then merges every "
@@ -493,36 +503,53 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._layout.addWidget(self._lbl_conv_only)
 
         # ── Config file ──
-        cfg_box = QtWidgets.QGroupBox("Sweep configuration")
+        cfg_box = QtWidgets.QGroupBox("Parameters to vary")
         cfg_box.setStyleSheet(group_box_style())
         cl = QtWidgets.QVBoxLayout(cfg_box)
         cl.setSpacing(10)
         cl.setContentsMargins(16, 16, 16, 16)
 
-        row = QtWidgets.QHBoxLayout()
+        files = QtWidgets.QHBoxLayout()
+        files.setSpacing(8)
+        files.addStretch()
+        self._load_btn = QtWidgets.QPushButton("Import .cfg…")
+        self._load_btn.setObjectName("secondary_btn")
+        self._load_btn.clicked.connect(self._on_load_clicked)
+        files.addWidget(self._load_btn)
+        self._cfg_export_btn = QtWidgets.QPushButton("Export .cfg…")
+        self._cfg_export_btn.setObjectName("secondary_btn")
+        self._cfg_export_btn.setToolTip("Save the parameters below as a .cfg file")
+        self._cfg_export_btn.setEnabled(False)
+        self._cfg_export_btn.clicked.connect(self._export_cfg)
+        files.addWidget(self._cfg_export_btn)
+        cl.addLayout(files)
+
+        # Shown instead of the form for a combination list, which is not a grid.
+        self._file_row = QtWidgets.QWidget()
+        row = QtWidgets.QHBoxLayout(self._file_row)
+        row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(8)
-        row.addWidget(make_label("Sweep config:", color=TEXT_SEC))
+        row.addWidget(make_label("Combination list:", size=16, color=TEXT_SEC))
         self._cfg_edit = _DragDropLineEdit(accepted_extensions=[".cfg", ".txt", ".ini"])
         self._cfg_edit.setReadOnly(True)
-        self._cfg_edit.setPlaceholderText("No sweep config loaded… (or drag & drop a .cfg)")
         self._cfg_edit.textChanged.connect(self._on_cfg_text)
         row.addWidget(self._cfg_edit, 1)
         self._cfg_clear_btn = QtWidgets.QPushButton("✕")
         self._cfg_clear_btn.setFixedSize(26, 26)
-        self._cfg_clear_btn.setToolTip("Clear")
+        self._cfg_clear_btn.setToolTip("Close the list and go back to the form")
         self._cfg_clear_btn.setStyleSheet(
             f"QPushButton {{ background:transparent; color:{TEXT_HINT}; border:none;"
             f" border-radius:5px; font-weight:bold; }}"
             f"QPushButton:hover {{ background:{RED_LT}; color:{RED}; }}")
         self._cfg_clear_btn.clicked.connect(self._clear_cfg)
-        self._cfg_clear_btn.hide()
         row.addWidget(self._cfg_clear_btn)
-        self._load_btn = QtWidgets.QPushButton("Browse…")
-        self._load_btn.setObjectName("secondary_btn")
-        self._load_btn.setFixedWidth(120)
-        self._load_btn.clicked.connect(self._on_load_clicked)
-        row.addWidget(self._load_btn)
-        cl.addLayout(row)
+        self._file_row.hide()
+        cl.addWidget(self._file_row)
+
+        self._form = SweepForm()
+        self._form.changed.connect(self._on_form_changed)
+        self._form.fileDropped.connect(self._import_cfg)
+        cl.addWidget(self._form)
 
         self._resume_btn = QtWidgets.QPushButton("Resume sweep…")
         self._resume_btn.setObjectName("secondary_btn")
@@ -553,7 +580,8 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._warn_btn.setCursor(QtCore.Qt.PointingHandCursor)
         self._warn_btn.setStyleSheet(
             f"QPushButton {{ color:{AMBER}; background-color:{AMBER_LT}; border:1px solid "
-            f"{AMBER}; border-radius:6px; padding:6px 10px; font-size:14px; text-align:left; }}")
+            f"{AMBER}; border-radius:6px; padding:6px 10px; font-size:14px; text-align:left; }}"
+            f"QPushButton:hover {{ border:1px solid {TEXT_PRI}; }}")
         self._warn_btn.toggled.connect(self._on_warn_toggled)
         self._warn_btn.hide()
         cl.addWidget(self._warn_btn)
@@ -580,7 +608,8 @@ class BatchSweepPanel(QtWidgets.QWidget):
             "<code>key=value, key=value, ...</code> — for re-running specific "
             "combinations rather than every combination of a grid. "
             "<code>#</code> for comments in both. Each button below writes a "
-            "self-documented example of its shape, ready to edit and load."
+            "self-documented example of its shape, ready to edit and import. A grid "
+            "fills the form; a combo list is shown as it is."
         )
         help_lbl.setWordWrap(True)
         help_lbl.setTextFormat(QtCore.Qt.RichText)
@@ -604,7 +633,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
         hb.addLayout(example_row)
         # The format help sits next to "How it works" at the top of the panel.
         self._layout.insertWidget(3, make_collapsible(
-            help_body, "Config file format (grid / combo list)"))
+            help_body, "Config file format (import / export)"))
 
         self._layout.addWidget(cfg_box)
 
@@ -625,7 +654,8 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._compact_btn.setCursor(QtCore.Qt.PointingHandCursor)
         self._compact_btn.setStyleSheet(
             f"QPushButton {{ border:none; background:transparent; color:{BLUE};"
-            f" font-size:14px; font-weight:600; }}")
+            f" font-size:14px; font-weight:600; }}"
+            f"QPushButton:hover {{ background:{BLUE_LIGHT}; border-radius:6px; }}")
         self._compact_btn.toggled.connect(self._on_compact_toggled)
         cc.addWidget(self._compact_btn)
         self._cfg_compact.hide()
@@ -692,7 +722,8 @@ class BatchSweepPanel(QtWidgets.QWidget):
         ml.addLayout(merge_row)
 
         tools = [("Merge existing runs",
-                  "Merge runs made by hand into one unique-sequences FASTA.", merge_box)]
+                  "Merge runs made by hand into one unique-sequences FASTA.",
+                  "merge", merge_box)]
 
         # ── Compare two runs (per-sample A/B report) ──
         cmp_box = QtWidgets.QGroupBox()
@@ -746,7 +777,8 @@ class BatchSweepPanel(QtWidgets.QWidget):
         cml.addLayout(cmp_row)
 
         tools.append(("Compare two runs",
-                      "Per-sample A/B report: barcodes gained, lost or changed.", cmp_box))
+                      "Per-sample A/B report: barcodes gained, lost or changed.",
+                      "compare", cmp_box))
         self._cmp_batch_dir = ""
 
         # ── Coverage report (minimal combination set) ──
@@ -794,7 +826,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
 
         tools.append(("Coverage report (minimal combination set)",
                       "After BLAST + Best Sequence: the fewest combinations that recover "
-                      "every identified sequence.", cov_box))
+                      "every identified sequence.", "target", cov_box))
         self._build_tools(tools)
         self._layout.addStretch()
 
@@ -888,7 +920,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._log_toggle.setStyleSheet(
             f"QToolButton {{ border:none; background:transparent; color:{BLUE};"
             f" font-size:15px; font-weight:500; padding:2px 0; }}"
-            f"QToolButton:hover {{ text-decoration: underline; }}")
+            f"QToolButton:hover {{ background:{BLUE_LIGHT}; border-radius:6px; }}")
         self._log_toggle.toggled.connect(self._on_log_toggled)
         log_head.addWidget(self._log_toggle)
         log_head.addStretch()
@@ -1007,6 +1039,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
         """provider() -> the Parameters-panel values a sweep would start from,
         used to warn about swept keys that cannot change the result."""
         self._params_provider = provider
+        self._form.set_base_provider(provider)
 
     def set_live_mode(self, live: bool):
         """Sweeps run in Conventional mode only."""
@@ -1037,7 +1070,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
         elif not self._dataset_loaded:
             hint = "Load a dataset in Input files to start."
         elif not self._cfg_path:
-            hint = "Load a sweep config to start."
+            hint = "Add a parameter to vary, with at least one value."
         else:
             hint = ""
         self._lbl_start_hint.setText(hint)
@@ -1103,13 +1136,73 @@ class BatchSweepPanel(QtWidgets.QWidget):
             self, "Load sweep config", _profiles_dir(),
             "Config files (*.cfg *.txt *.ini);;All files (*)")
         if path:
-            self._load_cfg(path)
+            self._import_cfg(path)
 
     def _on_cfg_text(self, text: str):
-        """A .cfg dropped on the field: load it (or restore the previous one)."""
+        """A .cfg dropped on the field: import it (or restore the previous one)."""
         text = text.strip()
-        if text and text != self._cfg_path and not self._load_cfg(text):
+        if text and text != self._cfg_path and not self._import_cfg(text):
             self._show_cfg_path(self._cfg_path)
+
+    @staticmethod
+    def _form_cfg() -> str:
+        """Where the form's grid is written; a sweep runs it like any .cfg."""
+        return os.path.join(_profiles_dir(), "sweep_form.cfg")
+
+    def _import_cfg(self, path: str) -> bool:
+        """A grid fills the form; a combination list is shown read-only."""
+        try:
+            _, mode, sweep = load_batch_config(path)
+        except Exception as e:
+            QtWidgets.QMessageBox.warning(self, "Invalid sweep config", str(e))
+            return False
+        if mode == "grid":
+            self._set_file_mode(False)
+            self._form.set_sweep(sweep)
+            self._on_form_changed()
+            return True
+        if not self._load_cfg(path):
+            return False
+        self._set_file_mode(True)
+        return True
+
+    def _set_file_mode(self, on: bool):
+        self._file_row.setVisible(on)
+        self._form.setVisible(not on)
+        self._cfg_export_btn.setEnabled(not on and self._form.is_complete())
+
+    @staticmethod
+    def _cfg_text(sweep) -> str:
+        return ("# Sweep grid written by NanoBarcoder Suite\n"
+                + "".join(f"{k} = {', '.join(v)}\n" for k, v in sweep.items()))
+
+    def _on_form_changed(self):
+        complete = self._form.is_complete()
+        self._cfg_export_btn.setEnabled(complete)
+        if complete:
+            try:
+                with open(self._form_cfg(), "w", encoding="utf-8") as fh:
+                    fh.write(self._cfg_text(self._form.sweep()))
+            except OSError as e:
+                QtWidgets.QMessageBox.warning(self, "Could not save the sweep", str(e))
+            else:
+                if self._load_cfg(self._form_cfg()):
+                    return
+        self._reset_loaded()
+        if self._form.keys() and not complete:
+            self._lbl_summary.setText("Every parameter needs at least one value.")
+
+    def _export_cfg(self):
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self, "Export sweep config", os.path.join(_profiles_dir(), "my_sweep.cfg"),
+            "Config files (*.cfg);;All files (*)")
+        if not path:
+            return
+        try:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(self._cfg_text(self._form.sweep()))
+        except OSError as e:
+            QtWidgets.QMessageBox.warning(self, "Could not save file", str(e))
 
     def _show_cfg_path(self, path: str):
         self._cfg_edit.blockSignals(True)
@@ -1117,15 +1210,20 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._cfg_edit.blockSignals(False)
         self._cfg_edit.setToolTip(path)
         self._cfg_edit.setCursorPosition(0)
-        self._cfg_clear_btn.setVisible(bool(path))
 
-    def _clear_cfg(self):
+    def _reset_loaded(self):
+        """Nothing to run."""
         self._cfg_path, self._cfg_count, self._combos, self._cfg_mode = "", 0, [], ""
         self._show_cfg_path("")
         self._lbl_summary.setText("")
         self._preview_table.hide()
         self._update_notes()
         self._sync_start_btn()
+
+    def _clear_cfg(self):
+        """Close a combination list: back to whatever the form holds."""
+        self._set_file_mode(False)
+        self._on_form_changed()
 
     def _fill_preview(self, combos):
         """One row per combination, one column per swept parameter. A key
@@ -1165,15 +1263,18 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._cfg_count = len(combos)
         self._combos = combos
         self._cfg_mode = mode
-        self._show_cfg_path(path)
+        from_form = os.path.normcase(path) == os.path.normcase(self._form_cfg())
+        self._show_cfg_path("" if from_form else path)
         n_keys = len(sweep) if mode == "grid" else len(swept_keys(combos))
         shape = "grid" if mode == "grid" else "explicit list"
         try:
             runs = phase1_runs(combos)[0]
         except ValueError:
             runs = "?"
+        product = (" × ".join(str(len(v)) for v in sweep.values()) + " = "
+                   if mode == "grid" and len(sweep) > 1 else "")
         self._lbl_summary.setText(
-            f"<b>{len(combos)} combination(s)</b>  ·  {n_keys} parameter(s), {shape}"
+            f"<b>{product}{len(combos)} combination(s)</b>  ·  {n_keys} parameter(s), {shape}"
             f"  ·  Phase 1 (demultiplexing) runs: {runs}")
         self._fill_preview(combos)
         self._update_notes()
@@ -1258,12 +1359,11 @@ class BatchSweepPanel(QtWidgets.QWidget):
             return
         reply = QtWidgets.QMessageBox.question(
             self, dialog_title,
-            f"{os.path.basename(path)} created.\n\nLoad it as the sweep config and "
-            f"open it in your text editor to adjust the values? Changes saved in "
-            f"the editor are picked up when the sweep starts.",
+            f"{os.path.basename(path)} created.\n\nOpen it in your text editor to "
+            f"adjust the values? Use “Import .cfg…” when you have finished.",
             QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
             QtWidgets.QMessageBox.Yes)
-        if reply == QtWidgets.QMessageBox.Yes and self._load_cfg(path):
+        if reply == QtWidgets.QMessageBox.Yes:
             QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(path))
 
     def _save_example(self):
@@ -1395,7 +1495,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
                 QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
                 QtWidgets.QMessageBox.No)
             if reply == QtWidgets.QMessageBox.Yes:
-                self._load_cfg(res["cfg"])
+                self._import_cfg(res["cfg"])
 
     # ── Merge existing runs ───────────────────────────────────────────────
 
@@ -1529,8 +1629,8 @@ class BatchSweepPanel(QtWidgets.QWidget):
         row.setSpacing(10)
         self._tool_cards = []
         self._tool_bodies = []
-        for title, subtitle, body in tools:
-            card = _ToolCard(title, subtitle)
+        for title, subtitle, icon, body in tools:
+            card = _ToolCard(title, subtitle, icon)
             card.clicked.connect(lambda c=card: self._toggle_tool(c))
             row.addWidget(card, 1)
             self._tool_cards.append(card)
@@ -1639,6 +1739,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._lbl_params.setText(f"Fixed: {fixed_txt}<br><b>Varies:</b> {vary_txt}")
 
         name = "resumed sweep" if resumed or not self._cfg_path \
+            else "parameter sweep" if os.path.basename(self._cfg_path) == "sweep_form.cfg" \
             else os.path.basename(self._cfg_path)
         shape = "grid" if self._cfg_mode == "grid" else "list"
         self._lbl_compact.setText(
@@ -1867,6 +1968,10 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._running = running
         self._sync_start_btn()
         self._load_btn.setEnabled(not running)
+        self._cfg_export_btn.setEnabled(not running and self._form.isVisibleTo(self._cfg_box)
+                                    and self._form.is_complete())
+        self._form.setEnabled(not running)
+        self._cfg_clear_btn.setEnabled(not running)
         self._stop_btn.setVisible(running)
         self._stop_now_btn.setVisible(running)
         self._sync_merge_buttons()

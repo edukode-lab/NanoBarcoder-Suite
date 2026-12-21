@@ -319,8 +319,8 @@ QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {{
     border-radius: 6px;
     padding: 5px 9px;
     font-size: 18px;
-    selection-background-color: {BLUE_LIGHT};
-    selection-color: {TEXT_PRI};
+    selection-background-color: {BLUE};
+    selection-color: white;
 }}
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{
     border-color: {BLUE_MID};
@@ -330,8 +330,8 @@ QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{
 
 QSpinBox QLineEdit, QDoubleSpinBox QLineEdit {{
     background-color: {GRAY_CARD};
-    selection-background-color: {BLUE_LIGHT};
-    selection-color: {TEXT_PRI};
+    selection-background-color: {BLUE};
+    selection-color: white;
     color: {TEXT_PRI};
 }}
 QComboBox {{ padding-right: 20px; }}

@@ -1756,6 +1756,7 @@ class BlastPanel(QtWidgets.QWidget):
             "QPushButton { background: transparent; border: 1px solid #CCC;"
             " border-radius: 4px; color: #555; font-size:13px; }"
             "QPushButton:checked { background: #E6F1FB; border-color: #378ADD; }"
+            "QPushButton:hover { background: #E6F1FB; border-color: #378ADD; }"
         )
 
         def _toggle_key_visibility(on):

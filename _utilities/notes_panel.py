@@ -34,6 +34,8 @@ from .shared import (
     GRAY_CARD,
     WHITE,
     BLUE,
+    BLUE_LIGHT,
+    BLUE_MID,
     AMBER,
     GREEN,
 )
@@ -560,7 +562,7 @@ class NotesPanel(QtWidgets.QWidget):
             b.setStyleSheet(
                 f"QToolButton {{ border:1px solid {GRAY_LINE}; border-radius:6px;"
                 f" background:{WHITE}; color:{TEXT_PRI}; }}"
-                f"QToolButton:hover {{ background:{GRAY_CARD}; }}"
+                f"QToolButton:hover {{ background:{BLUE_LIGHT}; border-color:{BLUE_MID}; }}"
                 f"QToolButton:checked {{ background:{BLUE}; color:{WHITE};"
                 f" border-color:{BLUE}; }}"
                 f"QToolButton:disabled {{ background:{GRAY_CARD}; color:{TEXT_HINT};"
@@ -617,7 +619,7 @@ class NotesPanel(QtWidgets.QWidget):
         insert_btn.setStyleSheet(
             f"QToolButton {{ border:1px solid {GRAY_LINE}; border-radius:6px;"
             f" background:{WHITE}; color:{TEXT_PRI}; padding:0 8px; }}"
-            f"QToolButton:hover {{ background:{GRAY_CARD}; }}"
+            f"QToolButton:hover {{ background:{BLUE_LIGHT}; border-color:{BLUE_MID}; }}"
             f"QToolButton:disabled {{ background:{GRAY_CARD}; color:{TEXT_HINT};"
             f" border-color:{GRAY_LINE}; }}"
             f"QToolButton::menu-indicator {{ width:0px; }}"

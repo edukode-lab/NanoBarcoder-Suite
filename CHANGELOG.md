@@ -16,10 +16,28 @@ adjustments).
 ## [Unreleased]
 
 ### Added
+- Parameter Sweep: a form to choose the parameters to vary and their values,
+  with the number of combinations shown; no .cfg needed. Files can still be
+  imported and exported.
+- **Marker** menu (Parameters > Demultiplexing): **New marker…** asks for a
+  name, lengths and marker type; picking a saved marker loads them. COI is
+  built in.
 - Parameter Sweep: **Open in window** shows the combinations table in a separate,
   resizable window that keeps updating while the sweep runs.
 
 ### Changed
+- Recent files: each name takes the colour of its type tag.
+- Parameter Sweep: the additional-tool cards have icons, larger text and a
+  hover effect.
+- Selected text in fields and drop-down lists now has a strong highlight; it
+  was almost invisible in the dark theme.
+- Parameters: every tab now groups its settings in titled cards.
+- Parameters, **General** tab: reorganised into titled cards in two columns
+  (**Marker**, **Reads and processing**, **Intra-sample variants**). The variant
+  fields are greyed out instead of hidden when the option is off, and their
+  explanation is shorter, with the full text in a tooltip.
+- Buttons: a clearer hover effect in both themes, also on the Notes toolbar,
+  the API key **Show** button and the folding toggles, which had none.
 - Switching between the light and dark theme is faster.
 - BLAST API Search: summary cards, one card per stage and a warning strip in
   place of the text log, which is now folded under **Detailed log**.

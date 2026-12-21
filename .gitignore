@@ -20,6 +20,7 @@ __pycache__/
 output/
 _profiles/*.json
 !_profiles/blast_config.example.json
+_profiles/sweep_form.cfg
 
 # ─── Local reference copy of the upstream original (kept for diffing only) ────
 original/

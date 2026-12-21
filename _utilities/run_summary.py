@@ -77,7 +77,8 @@ class _RunSummary(QtWidgets.QWidget):
         self._toggle.setCursor(QtCore.Qt.PointingHandCursor)
         self._toggle.setStyleSheet(
             f"QToolButton {{ border:none; background:transparent; color:{BLUE};"
-            f" font-size:14px; font-weight:600; }}")
+            f" font-size:14px; font-weight:600; }}"
+            f"QToolButton:hover {{ background:{BLUE_LIGHT}; border-radius:6px; }}")
         self._toggle.toggled.connect(self._on_toggle)
         lay.addWidget(self._toggle)
 

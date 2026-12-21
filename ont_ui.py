@@ -85,6 +85,19 @@ _EXACT = {
     },
 }
 
+# Inside a :hover rule these win over the tables above: the resting tints are
+# too close to the ground for the pointer to be noticed.
+_HOVER = {
+    "light": {
+        ("#E6F1FB", _BG): "#DCE3FF", ("#FCEBEB", _BG): "#F9D5D5",
+    },
+    "dark": {
+        ("#E6F1FB", _BG): "#3D4175", ("#FCEBEB", _BG): "#5C2B2B",
+        ("#185FA5", _BORDER): "#A5B4FC", ("#378ADD", _BORDER): "#A5B4FC",
+        ("#A32D2D", _BORDER): "#F08A8A",
+    },
+}
+
 _THEME = ["light"]
 
 
@@ -113,8 +126,10 @@ def _from_hls(h: float, l: float, s: float) -> str:
     return "#{:02X}{:02X}{:02X}".format(round(r * 255), round(g * 255), round(b * 255))
 
 
-def _translate(color: str, role: str, theme: str) -> str:
+def _translate(color: str, role: str, theme: str, hover: bool = False) -> str:
     c = _hex(color)
+    if hover and (c, role) in _HOVER[theme]:
+        return _HOVER[theme][(c, role)]
     table = _EXACT[theme]
     hit = table.get((c, role), table.get(c))
     if hit:
@@ -158,7 +173,7 @@ def remap_css(css: str, theme: Optional[str] = None) -> str:
     if not css:
         return css
 
-    def decl(m):
+    def decl(m, hover):
         role = _role(m.group(1))
         if role is None:
             return m.group(0)
@@ -168,9 +183,14 @@ def remap_css(css: str, theme: Optional[str] = None) -> str:
             if tok_.lower() == "white":
                 # 'white' text stays white (it sits on accent fills).
                 return tok_ if role == _FG else _translate("#FFFFFF", role, theme)
-            return _translate(tok_, role, theme)
+            return _translate(tok_, role, theme, hover)
         return m.group(1) + m.group(2) + _COLOR_RE.sub(col, m.group(3))
-    return _DECL_RE.sub(decl, css)
+    # Rule by rule, to know which declarations belong to a :hover selector.
+    parts = re.split(r"(\{[^{}]*\})", css)
+    for i, part in enumerate(parts):
+        hover = part.startswith("{") and ":hover" in parts[i - 1]
+        parts[i] = _DECL_RE.sub(lambda m: decl(m, hover), part)
+    return "".join(parts)
 
 
 def remap_qcolor(color: QtGui.QColor, role: str) -> QtGui.QColor:
@@ -411,7 +431,7 @@ QComboBox::drop-down {{ border: none; width: 24px; }}
 QComboBox::down-arrow {{ image: url({a['down']}); width: 14px; height: 14px; }}
 QComboBox QAbstractItemView {{
     background-color: {t['surface']}; color: {t['text']};
-    selection-background-color: {t['accent_tint']}; selection-color: {t['text']};
+    selection-background-color: {t['accent']}; selection-color: #FFFFFF;
     border: 1px solid {t['line']}; outline: none;
 }}
 QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{
@@ -653,6 +673,8 @@ _ICON_PATHS = {
     "blast":    '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
     "best":     '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
     "bold":     '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
+    "merge":    '<path d="M6 3v4c0 5 6 5 6 10v4M18 3v4c0 5-6 5-6 10"/><path d="M9 18l3 3 3-3"/>',
+    "target":   '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     "help":     '<circle cx="12" cy="12" r="9.5"/><path d="M9 9.5a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.1-1.5 2.2"/><circle cx="12" cy="17.4" r=".6"/>',
     "moon":     '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
     "sun":      '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',

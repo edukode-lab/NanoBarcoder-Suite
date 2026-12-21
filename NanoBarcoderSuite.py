@@ -621,8 +621,8 @@ QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {{
     border-radius: 6px;
     padding: 5px 9px;
     font-size: 18px;
-    selection-background-color: {BLUE_LIGHT};
-    selection-color: {TEXT_PRI};
+    selection-background-color: {BLUE};
+    selection-color: white;
 }}
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{
     border-color: {BLUE_MID};
@@ -632,8 +632,8 @@ QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{
 
 QSpinBox QLineEdit, QDoubleSpinBox QLineEdit {{
     background-color: {GRAY_CARD};
-    selection-background-color: {BLUE_LIGHT};
-    selection-color: {TEXT_PRI};
+    selection-background-color: {BLUE};
+    selection-color: white;
     color: {TEXT_PRI};
 }}
 QComboBox {{ padding-right: 20px; }}
@@ -1596,8 +1596,8 @@ class TopBar(QtWidgets.QWidget):
             QComboBox QAbstractItemView {{
                 background-color: {WHITE};
                 color: {TEXT_PRI};
-                selection-background-color: {BLUE_LIGHT};
-                selection-color: {TEXT_PRI};
+                selection-background-color: {BLUE};
+                selection-color: white;
             }}
         """)
         _saved_scale = _load_user_ui_scale()
@@ -2507,7 +2507,9 @@ class _RecentRow(QtWidgets.QFrame):
         col = QtWidgets.QVBoxLayout()
         col.setSpacing(0)
         name = QtWidgets.QLabel(shown or path)
-        name.setStyleSheet(f"font-size:15px; font-weight:600; color:{TEXT_PRI};")
+        # The name takes the colour of its type tag (folders have a grey tag).
+        colour = {"fastq": BLUE, "csv": GREEN}.get(kind, TEXT_PRI)
+        name.setStyleSheet(f"font-size:15px; font-weight:600; color:{colour};")
         sub = QtWidgets.QLabel(meta)
         sub.setStyleSheet(f"font-size:13px; color:{TEXT_SEC};")
         for lbl in (name, sub):
@@ -3746,9 +3748,10 @@ class ParamsPanel(BasePanel):
             self._live_consensus_block = QtWidgets.QFrame()
             self._live_consensus_block.setObjectName("card")
             lc_layout = QtWidgets.QVBoxLayout(self._live_consensus_block)
+            lc_layout.setContentsMargins(0, 0, 0, 0)  # #card already pads
             lc_layout.setSpacing(10)
             lc_layout.addWidget(make_label(
-                "Provisional consensus frequency", size=17, bold=True
+                "Provisional consensus frequency", size=17, bold=True, color=BLUE
             ))
             lc_layout.addWidget(make_label(
                 "Consensus updates when either of these conditions is met:",
@@ -3795,12 +3798,34 @@ class ParamsPanel(BasePanel):
         self._i18n_labels.append((lbl, ctx, label_text))
         return row
 
+    def _tab_columns(self, tab, n=2):
+        """Lay *tab* out as *n* equal columns of titled cards."""
+        row = QtWidgets.QHBoxLayout(tab)
+        row.setContentsMargins(0, 14, 0, 14)
+        row.setSpacing(12)
+        columns = []
+        for _ in range(n):
+            col = QtWidgets.QVBoxLayout()
+            col.setSpacing(16)
+            row.addLayout(col, 1)
+            columns.append(col)
+        return columns
+
+    def _card(self, column, title):
+        """Add a titled card to *column*; returns (card layout, title label)."""
+        frame = QtWidgets.QFrame()
+        frame.setObjectName("card")
+        box = QtWidgets.QVBoxLayout(frame)
+        box.setContentsMargins(0, 0, 0, 0)  # #card already pads
+        box.setSpacing(10)
+        lbl = make_label(title, size=17, bold=True, color=BLUE)
+        self._i18n_labels.append((lbl, "ParamsPanel", title))
+        box.addWidget(lbl)
+        column.addWidget(frame)
+        return box, lbl
+
     def _build_tab_demultiplex(self):
         tab = QtWidgets.QWidget()
-        layout = QtWidgets.QVBoxLayout(tab)
-        layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(12)
-
         ctx = "ParamsPanel"
         # Min. allowed value is 0 so the fields can be left "unset" (0) — used in
         # non-Coding mode, where the barcode length is marker-specific and must be
@@ -3813,15 +3838,30 @@ class ParamsPanel(BasePanel):
         self.p_primermm = _spin(0, 30, d["primermismatch"])
         self.p_tagmm = _spin(0, 5, d["tagmm"])
 
-        layout.addWidget(_grid(
+        left, right = self._tab_columns(tab)
+        lengths, _ = self._card(left, "Barcode length")
+        primers, _ = self._card(right, "Primers and tags")
+        self._build_marker_row(lengths)
+        lengths.addWidget(_grid(
             self._tf(ctx, "Minimum length (bp)", self.p_minlen),
             self._tf(ctx, "Barcode length (bp)", self.p_explen),
             self._tf(ctx, "Window of barcode length ± (bp)", self.p_demlen),
+            cols=1,
+        ))
+        self._lbl_max_read = make_label("", size=14, color=TEXT_SEC)
+        self._lbl_max_read.setWordWrap(True)
+        lengths.addWidget(self._lbl_max_read)
+        for w in (self.p_minlen, self.p_explen, self.p_demlen):
+            w.valueChanged.connect(self._sync_marker_preset)
+        self._sync_marker_preset()
+        primers.addWidget(_grid(
             self._tf(ctx, "Window for primer search (bp)", self.p_searchlen),
             self._tf(ctx, "Primer mismatches allowed", self.p_primermm),
             self._tf(ctx, "Tag mismatches allowed", self.p_tagmm),
+            cols=1,
         ))
-        layout.addStretch()
+        left.addStretch()
+        right.addStretch()
         self._tabs.addTab(tab, "Demultiplexing")
 
         # Highlight Barcode/Minimum length in soft red while they are unset (0),
@@ -3829,6 +3869,227 @@ class ParamsPanel(BasePanel):
         self.p_minlen.valueChanged.connect(self._update_length_field_styles)
         self.p_explen.valueChanged.connect(self._update_length_field_styles)
         self._update_length_field_styles()
+
+    # ── Marker presets (saved barcode lengths) ──────────────────────────────
+    # COI ships with the app; the user's own are kept in _profiles, apart from
+    # the parameter profiles.
+    BUILTIN_MARKER = {"name": "COI", "minlen": 658, "explen": 658,
+                      "demlen": 100, "non_coi": False}
+
+    def _marker_file(self):
+        return os.path.join(_profiles_dir(), "marker_presets.json")
+
+    def _load_marker_presets(self):
+        """COI plus the saved presets; unreadable entries are left out."""
+        presets = [dict(self.BUILTIN_MARKER)]
+        try:
+            with open(self._marker_file(), encoding="utf-8") as fh:
+                for e in _json_mod.load(fh):
+                    name = str(e["name"]).strip()
+                    if name and name.lower() != "coi":
+                        presets.append({
+                            "name": name, "minlen": int(e["minlen"]),
+                            "explen": int(e["explen"]), "demlen": int(e["demlen"]),
+                            "non_coi": bool(e.get("non_coi", False))})
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        return presets
+
+    def _write_marker_presets(self):
+        try:
+            with open(self._marker_file(), "w", encoding="utf-8") as fh:
+                _json_mod.dump(self._marker_presets[1:], fh, indent=2,
+                               ensure_ascii=False)
+        except OSError as e:
+            QtWidgets.QMessageBox.warning(
+                self, _tr("ParamsPanel", "Marker presets"),
+                _tr("ParamsPanel", "The preset list could not be saved:") + f"\n{e}")
+
+    def _build_marker_row(self, box):
+        self._marker_presets = self._load_marker_presets()
+        self._applying_marker = False
+        self.p_marker = QtWidgets.QComboBox()
+        self.p_marker.setMinimumHeight(SPINBOX_MIN_HEIGHT)
+        self.p_marker.activated.connect(self._apply_marker_preset)
+        self._btn_marker_edit = QtWidgets.QPushButton("Edit…")
+        self._btn_marker_edit.setObjectName("secondary_btn")
+        self._btn_marker_edit.clicked.connect(self._edit_marker_preset)
+        self._btn_marker_delete = QtWidgets.QPushButton("Delete")
+        self._btn_marker_delete.setObjectName("danger_btn")
+        self._btn_marker_delete.clicked.connect(self._delete_marker_preset)
+        for b in (self._btn_marker_edit, self._btn_marker_delete):
+            b.setCursor(QtCore.Qt.PointingHandCursor)
+            b.setStyleSheet(
+                f"QPushButton:disabled {{ color:{TEXT_HINT}; background:transparent;"
+                f" border:1px solid {GRAY_LINE}; }}")
+        # Offered only while the fields match no saved marker.
+        self._btn_marker_keep = QtWidgets.QPushButton("Save as new marker…")
+        self._btn_marker_keep.setCursor(QtCore.Qt.PointingHandCursor)
+        self._btn_marker_keep.setStyleSheet(
+            f"QPushButton {{ border:none; background:transparent; color:{BLUE};"
+            f" font-size:16px; font-weight:600; padding:2px 6px; }}"
+            f"QPushButton:hover {{ background:{BLUE_LIGHT}; border-radius:6px; }}")
+        self._btn_marker_keep.clicked.connect(
+            lambda: self._new_marker_preset(self._current_lengths()))
+
+        lbl = make_label("Marker", size=16, color=TEXT_SEC)
+        self._i18n_labels.append((lbl, "ParamsPanel", "Marker"))
+        box.addWidget(lbl)
+        row = QtWidgets.QHBoxLayout()
+        row.setSpacing(8)
+        row.addWidget(self.p_marker, 1)
+        row.addWidget(self._btn_marker_edit)
+        row.addWidget(self._btn_marker_delete)
+        box.addLayout(row)
+        box.addWidget(self._btn_marker_keep, 0, QtCore.Qt.AlignLeft)
+        self._fill_marker_combo()
+
+    def _fill_marker_combo(self):
+        """The saved markers, then "New marker…", then the "Unsaved values"
+        state, which is shown when current but is not offered in the list."""
+        ctx = "ParamsPanel"
+        self.p_marker.clear()
+        for preset in self._marker_presets:
+            self.p_marker.addItem(preset["name"])
+        self.p_marker.insertSeparator(self.p_marker.count())
+        self.p_marker.addItem(_tr(ctx, "+  New marker…"))
+        self.p_marker.addItem(_tr(ctx, "Unsaved values"))
+        self.p_marker.view().setRowHidden(self.p_marker.count() - 1, True)
+
+    def _current_lengths(self):
+        check = getattr(self, "p_non_coi", None)  # built after this tab
+        return {"minlen": self.p_minlen.value(), "explen": self.p_explen.value(),
+                "demlen": self.p_demlen.value(),
+                "non_coi": bool(check and check.isChecked())}
+
+    def _sync_marker_preset(self, *args):
+        """Show the marker that matches the fields, or "Unsaved values";
+        refresh the longest-read note."""
+        if not hasattr(self, "_lbl_max_read") or self._applying_marker:
+            return
+        now = self._current_lengths()
+        matches = [i for i, m in enumerate(self._marker_presets)
+                   if all(m[k] == v for k, v in now.items())]
+        current = self.p_marker.currentIndex()
+        if current not in matches:  # two markers may share values
+            current = matches[0] if matches else self.p_marker.count() - 1
+        self.p_marker.setCurrentIndex(current)
+        own = 0 < current < len(self._marker_presets)  # COI is fixed
+        self._btn_marker_edit.setEnabled(own)
+        self._btn_marker_delete.setEnabled(own)
+        self._btn_marker_keep.setVisible(not matches)
+        self._lbl_max_read.setVisible(now["explen"] > 0)
+        self._lbl_max_read.setText(_tr(
+            "ParamsPanel", "Longest read accepted: {n} bp + tags and primers"
+        ).format(n=now["explen"] + now["demlen"]))
+
+    def _apply_marker_preset(self, index):
+        if not 0 <= index < len(self._marker_presets):
+            # "New marker…": the menu goes back to matching the fields first,
+            # so that a cancelled dialog leaves nothing behind.
+            self._sync_marker_preset()
+            self._new_marker_preset()
+            return
+        preset = self._marker_presets[index]
+        self._applying_marker = True
+        # Marker type first: toggling it rewrites the lengths below.
+        self.p_non_coi.setChecked(preset["non_coi"])
+        self.p_minlen.setValue(preset["minlen"])
+        self.p_explen.setValue(preset["explen"])
+        self.p_demlen.setValue(preset["demlen"])
+        self._applying_marker = False
+        self.p_marker.setCurrentIndex(index)
+        self._sync_marker_preset()
+
+    def _marker_dialog(self, title, values, index=None):
+        """Ask for a marker, starting from *values*; *index* is the one being
+        edited. None if cancelled."""
+        ctx = "ParamsPanel"
+        dlg = QtWidgets.QDialog(self)
+        dlg.setWindowTitle(title)
+        dlg.setMinimumWidth(380)
+        form = QtWidgets.QFormLayout(dlg)
+        name = QtWidgets.QLineEdit(values.get("name", ""))
+        minlen = _spin(0, 5000, values["minlen"])
+        explen = _spin(0, 5000, values["explen"])
+        demlen = _spin(0, 500, values["demlen"])
+        for box in (minlen, explen):
+            box.setSpecialValueText(" ")  # blank until it is typed
+        non_coi = QtWidgets.QCheckBox(_tr(ctx, "Non-coding marker"))
+        non_coi.setChecked(values["non_coi"])
+        error = make_label("", size=14, color=RED)
+        error.setWordWrap(True)
+        form.addRow(_tr(ctx, "Name"), name)
+        form.addRow(_tr(ctx, "Minimum length (bp)"), minlen)
+        form.addRow(_tr(ctx, "Barcode length (bp)"), explen)
+        form.addRow(_tr(ctx, "Window ± (bp)"), demlen)
+        form.addRow("", non_coi)
+        form.addRow(error)
+        buttons = QtWidgets.QDialogButtonBox(
+            QtWidgets.QDialogButtonBox.Save | QtWidgets.QDialogButtonBox.Cancel)
+        form.addRow(buttons)
+        taken = {m["name"].lower() for i, m in enumerate(self._marker_presets)
+                 if i != index}
+
+        def check():
+            if not name.text().strip():
+                error.setText(_tr(ctx, "Enter a name."))
+            elif name.text().strip().lower() in taken:
+                error.setText(_tr(ctx, "A marker with that name already exists."))
+            elif minlen.value() == 0 or explen.value() == 0:
+                error.setText(_tr(ctx, "Enter the minimum and barcode lengths."))
+            elif minlen.value() > explen.value() + demlen.value():
+                error.setText(_tr(ctx, "Minimum length exceeds the longest read accepted."))
+            else:
+                dlg.accept()
+
+        buttons.accepted.connect(check)
+        buttons.rejected.connect(dlg.reject)
+        if dlg.exec_() != QtWidgets.QDialog.Accepted:
+            return None
+        return {"name": name.text().strip(), "minlen": minlen.value(),
+                "explen": explen.value(), "demlen": demlen.value(),
+                "non_coi": non_coi.isChecked()}
+
+    def _store_marker(self, preset, index):
+        """Put *preset* at *index* (append if past the end), save and load it."""
+        self._marker_presets[index:index + 1] = [preset]
+        self._write_marker_presets()
+        self._fill_marker_combo()
+        self._apply_marker_preset(index)
+
+    def _new_marker_preset(self, values=None):
+        preset = self._marker_dialog(
+            _tr("ParamsPanel", "New marker"),
+            values or {"minlen": 0, "explen": 0, "non_coi": False,
+                       "demlen": self.DEFAULTS["demlen"]})
+        if preset is not None:
+            self._store_marker(preset, len(self._marker_presets))
+
+    def _edit_marker_preset(self):
+        index = self.p_marker.currentIndex()
+        if not 0 < index < len(self._marker_presets):
+            return
+        preset = self._marker_dialog(_tr("ParamsPanel", "Edit marker"),
+                                     self._marker_presets[index], index)
+        if preset is not None:
+            self._store_marker(preset, index)
+
+    def _delete_marker_preset(self):
+        index = self.p_marker.currentIndex()
+        if not 0 < index < len(self._marker_presets):
+            return
+        ctx = "ParamsPanel"
+        if QtWidgets.QMessageBox.question(
+                self, _tr(ctx, "Marker presets"),
+                _tr(ctx, "Delete the marker “{name}”?").format(
+                    name=self._marker_presets[index]["name"])
+                ) != QtWidgets.QMessageBox.Yes:
+            return
+        del self._marker_presets[index]
+        self._write_marker_presets()
+        self._fill_marker_combo()
+        self._sync_marker_preset()
 
     def _update_length_field_styles(self, *args):
         """Tint Barcode length / Minimum length soft-red while they are 0 (unset),
@@ -3843,9 +4104,10 @@ class ParamsPanel(BasePanel):
 
     def _build_tab_consensus(self):
         tab = QtWidgets.QWidget()
-        layout = QtWidgets.QVBoxLayout(tab)
-        layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(12)
+        left, right = self._tab_columns(tab)
+        calling, _ = self._card(left, "Calling frequency")
+        by_len, self._lbl_cons_by_len = self._card(right, "Consensus by length")
+        by_sim, self._lbl_cons_by_sim = self._card(right, "Consensus by similarity")
 
         ctx = "ParamsPanel"
         d = self._defaults
@@ -3854,7 +4116,7 @@ class ParamsPanel(BasePanel):
         self.p_consstep = _spin(0.01, 0.5, d["consstep"], step=0.01, decimals=2)
         self.p_mincov = _spin(1, 5000, d["mincoverage"])
 
-        layout.addWidget(_grid(
+        calling.addWidget(_grid(
             self._tf(ctx, "Main consensus calling frequency", self.p_consfreq),
             cols=1,
         ))
@@ -3870,7 +4132,7 @@ class ParamsPanel(BasePanel):
             self._tf(ctx, "Range step", self.p_consstep),
             1, QtCore.Qt.AlignVCenter,
         )
-        layout.addWidget(_freq_row)
+        calling.addWidget(_freq_row)
 
         # QC length tolerance for coding markers. 0 = exact barcode length
         # (classic rule, right for COI); >0 admits legitimate in-frame length
@@ -3889,15 +4151,11 @@ class ParamsPanel(BasePanel):
             "Ignored in non-Coding mode (length is not enforced there).")
         self.p_qclentol = _spin(0, 300, d["qclentol"])
         self.p_qclentol.setSingleStep(3)
-        layout.addWidget(_grid(
+        calling.addWidget(_grid(
             self._tf(ctx, "QC length tolerance ± (bp, 0 = exact length)",
                      self.p_qclentol, tooltip=self._tip_qclentol),
             cols=1,
         ))
-
-        layout.addWidget(hline())
-        self._lbl_cons_by_len = make_label("Consensus by length", size=17, bold=True)
-        layout.addWidget(self._lbl_cons_by_len)
 
         self.p_covlist = QtWidgets.QLineEdit(d["coveragelist"])
         self.p_covlist.setMaximumWidth(400)
@@ -3935,28 +4193,28 @@ class ParamsPanel(BasePanel):
         _cov_vlay.addWidget(_cov_header)
         _cov_vlay.addWidget(self.p_covlist)
 
-        layout.addWidget(_grid(
+        by_len.addWidget(_grid(
             _cov_container,
             cols=1,
         ))
-        layout.addWidget(_grid(
+        by_len.addWidget(_grid(
             self._tf(ctx, "Maximum read length deviation from barcode length (bp)", self.p_lendev),
             self._tf(ctx, "Minimum read coverage", self.p_mincov),
-            cols=2,
+            cols=1,
         ))
-
-        layout.addWidget(hline())
-        self._lbl_cons_by_sim = make_label("Consensus by similarity", size=17, bold=True)
-        layout.addWidget(self._lbl_cons_by_sim)
 
         self.p_cov2b = _spin(1, 5000, d["coverage2b"])
 
-        layout.addWidget(_grid(
+        by_sim.addWidget(_grid(
             self._tf(ctx, "Coverage phase 2b", self.p_cov2b),
             cols=1,
         ))
 
-        layout.addStretch()
+        left.addStretch()
+        right.addStretch()
+        for lbl, _, _ in self._i18n_labels:
+            if tab.isAncestorOf(lbl):
+                lbl.setWordWrap(True)
         self._tabs.addTab(tab, "Consensus")
 
     def _reverse_covlist(self):
@@ -3965,16 +4223,19 @@ class ParamsPanel(BasePanel):
 
     def _build_tab_general(self):
         tab = QtWidgets.QWidget()
-        layout = QtWidgets.QVBoxLayout(tab)
-        layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(12)
+        # On the left what every run needs (marker, then reads and processing),
+        # on the right the optional variant search.
+        left, right = self._tab_columns(tab)
+        marker, _ = self._card(left, "Marker")
+        reads, _ = self._card(left, "Reads and processing")
+        variants, _ = self._card(right, "Intra-sample variants (optional)")
 
         ctx = "ParamsPanel"
 
         # ── Mixed-sample / contamination resolution (dominant haplotype) ──────
         # Marker-agnostic: placed first, above the Non-Coding block, to make clear it
-        # applies to Coding and non-Coding alike. Off by default; the threshold spinbox
-        # and the description appear only when the option is enabled.
+        # applies to Coding and non-Coding alike. Off by default; the fields are greyed
+        # out until the option is enabled.
         self.p_resolve = QtWidgets.QCheckBox(
             "Detect intra-sample sequence variants (keep dominant)")
         self._p_resolve_src = "Detect intra-sample sequence variants (keep dominant)"
@@ -3991,7 +4252,7 @@ class ParamsPanel(BasePanel):
             "runsummary.xlsx. In Coding markers the cleanly-translating haplotype is preferred\n"
             "(discards numts); in non-Coding the dominant one is used. Off by default.")
         self.p_resolve.setChecked(self._defaults["resolve_mixed_on"])
-        layout.addWidget(self.p_resolve)
+        variants.addWidget(self.p_resolve)
 
         _tip_rsec = (
             "Minimum proportion of a secondary haplotype for it to be counted as a "
@@ -4044,33 +4305,33 @@ class ParamsPanel(BasePanel):
                      self.p_resolve_minreads, tooltip=_tip_rreads),
             self._tf(ctx, "Contamination alert divergence (%)",
                      self.p_resolve_alert, tooltip=_tip_ralert),
-            cols=1,
+            cols=2,
         )
         self._resolve_grid.setContentsMargins(22, 0, 0, 0)
-        layout.addWidget(self._resolve_grid)
+        # Long captions may wrap so both columns fit the narrowest window.
+        for lbl in self._resolve_grid.findChildren(QtWidgets.QLabel):
+            lbl.setWordWrap(True)
+        variants.addWidget(self._resolve_grid)
 
-        # Description shown only while this option is on.
+        # Description of the option (always shown).
         self._resolve_info = QtWidgets.QLabel(
-            "  Mixed samples are not rejected: the dominant (most abundant) variant "
-            "is kept as the barcode. Secondary variants are exported to "
-            "secondary_variants.fa by tier: quality variants (well supported, "
-            "0 Ns) and contamination/paralog alerts (divergent from the "
-            "dominant). Divergent but weak signals are listed in the log as "
-            "traces. The per-sample cluster breakdown is reported in the "
+            "Mixed samples keep the dominant variant as the barcode; the others "
+            "are exported to secondary_variants.fa.")
+        self._resolve_info.setToolTip(
+            "Mixed samples are not rejected: the dominant (most abundant) variant\n"
+            "is kept as the barcode. Secondary variants are exported to\n"
+            "secondary_variants.fa by tier: quality variants (well supported,\n"
+            "0 Ns) and contamination/paralog alerts (divergent from the\n"
+            "dominant). Divergent but weak signals are listed in the log as\n"
+            "traces. The per-sample cluster breakdown is reported in the\n"
             "'Intra-sample variants' sheet of runsummary.xlsx.")
         self._resolve_info.setStyleSheet(
-            f"color: {TEXT_HINT}; font-size:13px; margin-left:22px;")
+            f"color: {TEXT_SEC}; font-size:16px; margin-left:22px;")
         self._resolve_info.setWordWrap(True)
-        layout.addWidget(self._resolve_info)
+        variants.addWidget(self._resolve_info)
 
         self.p_resolve.toggled.connect(self._sync_resolve_controls)
-        self._sync_resolve_controls()  # hidden at start (checkbox off by default)
-
-        # Separator: Resolve above is an independent top-level option (Coding and
-        # non-Coding); the Non-Coding marker block below is separate.
-        layout.addSpacing(10)
-        layout.addWidget(hline())
-        layout.addSpacing(10)
+        self._sync_resolve_controls()  # disabled at start (checkbox off by default)
 
         self.p_non_coi = QtWidgets.QCheckBox("Non-Coding marker (ITS, trnL, 16S, 12S, etc.)")
         self._p_non_coi_src = "Non-Coding marker (ITS, trnL, 16S, 12S, etc.)"
@@ -4084,20 +4345,16 @@ class ParamsPanel(BasePanel):
             "automatically because they require translation validation."
         )
         self.p_non_coi.setChecked(self._defaults["non_coi"])
-        layout.addWidget(self.p_non_coi)
+        marker.addWidget(self.p_non_coi)
 
         self._non_coi_info = QtWidgets.QLabel(
             "  Activating this option will automatically disable Phases 2b and 3."
         )
         self._non_coi_info.setStyleSheet(f"color: {TEXT_SEC}; font-size:17px; margin-left:22px;")
         self._non_coi_info.setWordWrap(True)
-        layout.addWidget(self._non_coi_info)
+        marker.addWidget(self._non_coi_info)
 
         # Separator before the basic per-run parameters below.
-        layout.addSpacing(10)
-        layout.addWidget(hline())
-        layout.addSpacing(10)
-
         # ── Genetic code ───────────────────────────────────────────────
         self.p_gencode = QtWidgets.QComboBox()
         self.p_gencode.addItems(self.GENETIC_CODES)
@@ -4134,29 +4391,28 @@ class ParamsPanel(BasePanel):
 
         # Genetic code field, with a notice underneath that reports whether the
         # loaded CSV carries a per-sample genetic code (and if it is complete).
-        layout.addWidget(self._tf(ctx, "Genetic code", self.p_gencode))
+        marker.addWidget(self._tf(ctx, "Genetic code", self.p_gencode))
         self._gencode_csv_warn = make_label("", size=14, color=TEXT_SEC)
         self._gencode_csv_warn.setWordWrap(True)
         self._gencode_csv_warn.setVisible(False)
-        self._gencode_csv_warn.setMaximumWidth(400)
-        layout.addWidget(self._gencode_csv_warn)
+        marker.addWidget(self._gencode_csv_warn)
         self._gencode_csv_counts = (0, 0)  # (samples_with_code, total_named)
         self._gencode_csv_breakdown = {}   # {ncbi_table: n_samples}
 
-        layout.addSpacing(8)
-        layout.addWidget(_grid(
-            self._tf(ctx, self._nthreads_field_src, self.p_nthreads),
+        reads.addWidget(_grid(
             self._tf(ctx, "Minimum mean read quality (Q, 0 = off)",
                      self.p_minq,
                      tooltip="Discard reads with ONT mean quality below this Q "
                              "before demultiplexing. 0 = off."),
+            self._tf(ctx, self._nthreads_field_src, self.p_nthreads),
             cols=1,
         ))
 
         # Connect: When non-Coding is activated, adjust phases and lock genetic code
         self.p_non_coi.stateChanged.connect(self._on_non_coi_changed)
 
-        layout.addStretch()
+        left.addStretch()
+        right.addStretch()
 
         self._tabs.addTab(tab, "General")
 
@@ -4192,6 +4448,8 @@ class ParamsPanel(BasePanel):
             self._tabs.setTabText(i, _tr(ctx, name))
         if hasattr(self, "_gencode_csv_warn"):
             self._apply_gencode_csv_status()
+        self._fill_marker_combo()
+        self._sync_marker_preset()
 
     def changeEvent(self, event):
         if event.type() == QtCore.QEvent.LanguageChange:
@@ -4322,6 +4580,7 @@ class ParamsPanel(BasePanel):
             self._sync_resolve_controls()
 
             # Trigger manually to refresh phase states and genetic code
+            # (this also refreshes the marker preset menu)
             self._on_non_coi_changed(2 if profile.get("non_coi", d["non_coi"]) else 0)
 
             # Restore phases (only if non-Coding doesn't lock them)
@@ -4380,6 +4639,7 @@ class ParamsPanel(BasePanel):
                   self.p_mincov, self.p_covlist, self.p_lendev, self.p_qclentol, self.p_minq,
                   self.p_cov2b, self.p_nthreads):
             w.blockSignals(False)
+        self._sync_marker_preset()
 
         for _rw in (self.p_resolve, self.p_resolve_secfrac, self.p_resolve_tol,
                         self.p_resolve_minreads, self.p_resolve_alert):
@@ -4403,12 +4663,11 @@ class ParamsPanel(BasePanel):
     def _build_tab_steps(self):
         tab = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(tab)
-        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
 
         ctx = "ParamsPanel"
-        self._lbl_select_phases = make_label("Select phases to execute:", color=TEXT_SEC)
-        layout.addWidget(self._lbl_select_phases)
+        layout.setContentsMargins(0, 14, 0, 14)
+        phases, self._lbl_select_phases = self._card(layout, "Select phases to execute:")
 
         self._step_checks = {}
         self._step_check_srcs = {}
@@ -4422,7 +4681,7 @@ class ParamsPanel(BasePanel):
             cb = QtWidgets.QCheckBox(label)
             cb.setChecked(default)
             cb.setStyleSheet("font-size:17px;")
-            layout.addWidget(cb)
+            phases.addWidget(cb)
             self._step_checks[key] = cb
             self._step_check_srcs[key] = label
 
@@ -4430,13 +4689,15 @@ class ParamsPanel(BasePanel):
         self._tabs.addTab(tab, "Phases")
 
     def _sync_resolve_controls(self, *args):
-        """Show the mixed-resolution threshold spinbox and its description only
-        while the feature is enabled; hide them otherwise to keep the panel clean."""
+        """Enable the mixed-resolution fields only while the feature is on; they
+        and the description stay visible either way."""
         on = bool(getattr(self, 'p_resolve', None) and self.p_resolve.isChecked())
         if getattr(self, '_resolve_grid', None) is not None:
-            self._resolve_grid.setVisible(on)
-        if getattr(self, '_resolve_info', None) is not None:
-            self._resolve_info.setVisible(on)
+            self._resolve_grid.setEnabled(on)
+            # Disabled fields look almost like enabled ones: fade them too.
+            fade = QtWidgets.QGraphicsOpacityEffect(self._resolve_grid)
+            fade.setOpacity(0.4)
+            self._resolve_grid.setGraphicsEffect(None if on else fade)
 
     def set_gencode_csv_status(self, n_with_code: int, n_total_named: int,
                                breakdown=None):
@@ -4618,6 +4879,7 @@ class ParamsPanel(BasePanel):
             elif not non_coi and w.value() == 0:
                 w.setValue(658)
         self._update_length_field_styles()
+        self._sync_marker_preset()
 
         # Per-sample genetic code notice is meaningless in non-Coding mode → refresh.
         self._apply_gencode_csv_status()

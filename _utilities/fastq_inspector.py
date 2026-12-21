@@ -1803,7 +1803,7 @@ class FastqInspectorPanel(QtWidgets.QWidget):
             border-top: 1px solid #E2E8F0;
         }
         /* Quality badges */
-        .badge-good { background: #C6F6D5; color: #22543D; padding: 2px 8px; border-radius: 20px; font-size: 8pt; font-weight: 600; }
+        .badge-good { background: #CFEFF6; color: #164E63; padding: 2px 8px; border-radius: 20px; font-size: 8pt; font-weight: 600; }
         .badge-warning { background: #FEEBC8; color: #7B341E; padding: 2px 8px; border-radius: 20px; font-size: 8pt; font-weight: 600; }
         .badge-info { background: #BEE3F8; color: #1A365D; padding: 2px 8px; border-radius: 20px; font-size: 8pt; font-weight: 600; }
         """

@@ -91,9 +91,9 @@ def set_language(lang, panels=None):
 BLUE = "#185FA5"
 BLUE_LIGHT = "#E6F1FB"
 BLUE_MID = "#378ADD"
-GREEN = "#3B6D11"
-GREEN_LT = "#EAF3DE"
-GREEN_MID = "#639922"
+GREEN = "#0E7490"
+GREEN_LT = "#E3F4F8"
+GREEN_MID = "#0891B2"
 AMBER = "#854F0B"
 AMBER_LT = "#FAEEDA"
 RED = "#A32D2D"
@@ -257,7 +257,7 @@ QMessageBox QLabel {{
     font-weight: 600;
 }}
 #file_badge[filled="true"] {{
-    background-color: #639922;
+    background-color: #0891B2;
     color: white;
 }}
 

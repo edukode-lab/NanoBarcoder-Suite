@@ -318,9 +318,9 @@ _VALID_NCBI_TABLES = {1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16,
 BLUE = "#185FA5"
 BLUE_LIGHT = "#E6F1FB"
 BLUE_MID = "#378ADD"
-GREEN = "#3B6D11"
-GREEN_LT = "#EAF3DE"
-GREEN_MID = "#639922"
+GREEN = "#0E7490"
+GREEN_LT = "#E3F4F8"
+GREEN_MID = "#0891B2"
 AMBER = "#854F0B"
 AMBER_LT = "#FAEEDA"
 RED = "#A32D2D"
@@ -559,7 +559,7 @@ QMessageBox QLabel {{
     font-weight: 600;
 }}
 #file_badge[filled="true"] {{
-    background-color: #639922;
+    background-color: #0891B2;
     color: white;
 }}
 
@@ -4870,7 +4870,8 @@ def _add_card_shadow(widget):
 
 
 class StatCard(QtWidgets.QFrame):
-    def __init__(self, label, value="—", color=TEXT_PRI, parent=None):
+    def __init__(self, label, value="—", color=TEXT_PRI, parent=None,
+                 value_size=22):
         super().__init__(parent)
         self.setObjectName("stat_card")
         self._src_label = label
@@ -4881,7 +4882,7 @@ class StatCard(QtWidgets.QFrame):
         layout.setSpacing(2)
 
         self._lbl = make_label(label, size=17, color=TEXT_SEC)
-        self._val = make_label(value, size=22, bold=True, color=color)
+        self._val = make_label(value, size=value_size, bold=True, color=color)
         for w in (self._lbl, self._val):
             w.setAlignment(QtCore.Qt.AlignCenter)
 
@@ -5484,10 +5485,10 @@ class ResultsPanel(BasePanel):
         stats_layout.setContentsMargins(3, 1, 3, 6)
         stats_layout.setSpacing(10)
 
-        self.stat_total = StatCard("Total barcodes", "—")
-        self.stat_qc = StatCard("QC barcodes", "—", color=GREEN)
-        self.stat_filt = StatCard("Filtered (≤1% N)", "—", color=BLUE)
-        self.stat_unresl = StatCard("Unresolved", "—", color=AMBER)
+        self.stat_total = StatCard("Total barcodes", "—", value_size=36)
+        self.stat_qc = StatCard("QC barcodes", "—", color=GREEN, value_size=36)
+        self.stat_filt = StatCard("Filtered (≤1% N)", "—", color=BLUE, value_size=36)
+        self.stat_unresl = StatCard("Unresolved", "—", color=AMBER, value_size=36)
 
         for card in (self.stat_total, self.stat_qc, self.stat_filt, self.stat_unresl):
             stats_layout.addWidget(card)
@@ -11138,8 +11139,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 </div>
                 <div class="chart-card">
                   <div class="chart-label">Accumulated QC Compliant Barcodes</div>
-                  {_legend([("QC Compliant barcodes", "#34d399")])}
-                  {_svg_chart(_xs, [("QC Compliant barcodes", "#34d399", [r.get("ok", 0) for r in extended_timeline])],
+                  {_legend([("QC Compliant barcodes", "#67D4E8")])}
+                  {_svg_chart(_xs, [("QC Compliant barcodes", "#67D4E8", [r.get("ok", 0) for r in extended_timeline])],
                               "QC barcodes", _xl)}
                 </div>
               </div>
@@ -11345,7 +11346,7 @@ class MainWindow(QtWidgets.QMainWindow):
         _light_vars = ("--bg:#f1f5f9;--bg2:#ffffff;--bg3:#e2e8f0;"
                        "--border:rgba(15,23,42,0.12);--border2:rgba(15,23,42,0.22);"
                        "--text:#0f172a;--muted:#475569;--accent1:#0369a1;--accent2:#4f46e5;"
-                       "--green:#047857;--amber:#b45309;--red:#b91c1c;"
+                       "--green:#0E7490;--amber:#b45309;--red:#b91c1c;"
                        "--nav-bg:rgba(241,245,249,0.9);color-scheme:light;")
 
         # ── Summary line ──────────────────────────────────────────────────────
@@ -11486,7 +11487,7 @@ class MainWindow(QtWidgets.QMainWindow):
     --muted:     #94a3b8;
     --accent1:   #38bdf8;
     --accent2:   #818cf8;
-    --green:     #34d399;
+    --green:     #67D4E8;
     --amber:     #fbbf24;
     --red:       #f87171;
     --serif:     'DM Serif Display', Georgia, 'Times New Roman', serif;
@@ -12132,11 +12133,16 @@ class MainWindow(QtWidgets.QMainWindow):
 
             # runtoptwenty input: seqdict {seq: ["tofix-"+name]} (the query marker
             # the reconstruction uses to tell query from references).
-            seqdict, seqlist = {}, []
-            for vname, seq in candidates:
-                if seq not in seqdict:
-                    seqdict[seq] = ["tofix-" + vname]
-                    seqlist.append(seq)
+            # Samples can share a secondary sequence: it is corrected once, under
+            # the first name, and the result goes to all of them. Sorted, because
+            # mixinfo_all is filled in the order the consensus threads finish.
+            names_by_seq = {}
+            for vname, seq in sorted(candidates):
+                names_by_seq.setdefault(seq, []).append(vname)
+            seqlist = list(names_by_seq)
+            seqdict = {seq: ["tofix-" + names[0]]
+                       for seq, names in names_by_seq.items()}
+            sharing = {names[0]: names for names in names_by_seq.values()}
             rec_dir = os.path.join(outpath, "3b_VariantRecovery")
             os.makedirs(rec_dir, exist_ok=True)
 
@@ -12282,6 +12288,10 @@ class MainWindow(QtWidgets.QMainWindow):
                     # Best-effort per-alignment recovery; the outer try/except
                     # logs and guarantees main results are never affected.
                     continue
+
+            recovered = [(vname, seq, tr, gaps)
+                         for qname, seq, tr, gaps in recovered
+                         for vname in sharing.get(qname, [qname])]
 
             # Deletions are filled with N during correction, so a variant can
             # leave with more Ns than it entered with: drop corrected versions
@@ -13609,7 +13619,7 @@ class MainWindow(QtWidgets.QMainWindow):
             ws = self.wb.add_worksheet("Sample QC status")
             try:
                 fmt_hdr = self.wb.add_format({"bold": True})
-                fmt_green = self.wb.add_format({"bg_color": "#C6EFCE"})
+                fmt_green = self.wb.add_format({"bg_color": "#CDEEF5"})
                 fmt_amber = self.wb.add_format({"bg_color": "#FFEB9C"})
                 fmt_red = self.wb.add_format({"bg_color": "#FFC7CE"})
             except Exception:

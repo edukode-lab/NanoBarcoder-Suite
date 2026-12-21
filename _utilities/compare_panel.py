@@ -20,7 +20,7 @@ class _CompareResultsWindow(QtWidgets.QDialog):
 
     # Background colors by state
     _BG = {
-        "Identical":           "#EAF3DE",
+        "Identical":           "#E3F4F8",
         "Compatible (IUPAC)":  "#E6F1FB",
         "Different":           "#FCEBEB",
         "Only in reference":      "#FAEEDA",
@@ -29,7 +29,7 @@ class _CompareResultsWindow(QtWidgets.QDialog):
     }
     # Status pad colors
     _PILL_BG = {
-        "Identical":           ("#3B6D11", "#EAF3DE"),
+        "Identical":           ("#0E7490", "#E3F4F8"),
         "Compatible (IUPAC)":  ("#185FA5", "#E6F1FB"),
         "Different":           ("#A32D2D", "#FCEBEB"),
         "Only in reference":      ("#854F0B", "#FAEEDA"),
@@ -80,7 +80,7 @@ class _CompareResultsWindow(QtWidgets.QDialog):
         tb_layout.addSpacing(10)
 
         pills = [
-            ("Identical",         n_identical, "#2D6A0A", "#C5EAAB"),
+            ("Identical",         n_identical, "#155E75", "#B5E3EE"),
             ("Compatible IUPAC",     n_compat,    "#0D4D8A", "#A8CCF0"),
             ("Different",         n_diff,      "#8B1A1A", "#F5AAAA"),
             ("Unique",            n_only,      "#444444", "#CCCCCC"),
@@ -226,7 +226,7 @@ class _CompareResultsWindow(QtWidgets.QDialog):
         table.horizontalHeader().setMinimumSectionSize(60)
 
         color_map = {
-            "Identical":           QtGui.QColor("#EAF3DE"),
+            "Identical":           QtGui.QColor("#E3F4F8"),
             "Compatible (IUPAC)":  QtGui.QColor("#E6F1FB"),
             "Different":           QtGui.QColor("#FCEBEB"),
             "Only in reference":      QtGui.QColor("#FAEEDA"),
@@ -802,7 +802,7 @@ class ComparePanel(QtWidgets.QWidget):
                     break
             if bad is None:
                 self._lbl_regex_status.setText(f"✓ {len(lines)} valid")
-                self._lbl_regex_status.setStyleSheet("color: #16A34A;")
+                self._lbl_regex_status.setStyleSheet("color: #0891B2;")
             else:
                 self._lbl_regex_status.setText(f"✗ {bad[1].msg}")
                 self._lbl_regex_status.setStyleSheet("color: #DC2626;")
@@ -1002,7 +1002,7 @@ class ComparePanel(QtWidgets.QWidget):
         ctx = "ComparePanel"
         summary = (
             f"<b>{_tr(ctx, 'Comparison completed.')}</b> {_tr(ctx, 'Total IDs')}: {len(rows)} &nbsp;|&nbsp; "
-            f"<span style='color:#2D6A0A'><b>{_tr(ctx, 'Identical')}</b></span>: {n_identical}"
+            f"<span style='color:#155E75'><b>{_tr(ctx, 'Identical')}</b></span>: {n_identical}"
         )
         for n, label, col in ((n_compat, 'Compatible (IUPAC)', '#0D4D8A'),
                               (n_diff, 'Different', '#8B1A1A'),
@@ -1715,7 +1715,7 @@ def _best_barcode(entries: List[_SeqEntry]) -> Optional[_SeqEntry]:
 # ---------------------------------------------------------------------------
 
 _COLOR_MAP_HEX = {
-    "Identical":           "#EAF3DE",
+    "Identical":           "#E3F4F8",
     "Compatible (IUPAC)": "#E6F1FB",
     "Different":          "#FCEBEB",
     "Only in reference": "#FAEEDA",

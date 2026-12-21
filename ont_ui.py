@@ -27,7 +27,7 @@ TOKENS = {
         "ground": "#FAFAFC", "surface": "#FFFFFF", "sidebar": "#F7F7F9", "line": "#E6E6EB",
         "text": "#1C1C28", "text_sec": "#5F6270", "text_hint": "#9A9CA8",
         "accent": "#4F46E5", "accent_fg": "#4338CA", "accent_tint": "#EEF2FF",
-        "card_border": "#D2D2DC", "hover": "#F0F0F5", "ok": "#10875F", "danger": "#B42318", "danger_bg": "#FEE4E2",
+        "card_border": "#D2D2DC", "hover": "#F0F0F5", "ok": "#0E7490", "danger": "#B42318", "danger_bg": "#FEE4E2",
         "tooltip_bg": "#1C1C28", "tooltip_fg": "#FFFFFF", "tooltip_border": "#1C1C28",
     },
     "dark": {
@@ -42,7 +42,7 @@ TOKENS = {
         "done_fg": "#67D4E8", "done_bar": "#3FA9BF",
         # Process log: darker ground and tints that read on it (>= 5:1).
         "log_bg": "#1A1B23", "log_time": "#8B8EA0", "log_text": "#D4D5DE",
-        "log_ok": "#5FD3A6", "log_info": "#A5B4FC", "log_warn": "#F2B36B", "log_err": "#F08A8A",
+        "log_ok": "#67D4E8", "log_info": "#A5B4FC", "log_warn": "#F2B36B", "log_err": "#F08A8A",
     },
 }
 
@@ -58,9 +58,8 @@ _EXACT = {
         "#1A1A18": "#1C1C28", "#6B6960": "#5F6270", "#A09D96": "#9A9CA8",
         "#E0DED8": "#E6E6EB", "#EDEDED": "#F0F0F5",
         ("#F5F5F3", _BG): "#FFFFFF",
-        # Success green: soft emerald (same family as the sidebar's done marks)
-        "#3B6D11": "#0E7A55", "#EAF3DE": "#EAF7F1",
-        ("#639922", _BORDER): "#9AD3BC", ("#639922", _BG): "#10875F",
+        # Success: cyan, the same family in both themes
+        ("#0891B2", _BORDER): "#9AD6E3", ("#0891B2", _BG): "#0E7490",
     },
     "dark": {
         ("#185FA5", _BG): "#4F46E5", ("#185FA5", _BORDER): "#6366F1",
@@ -75,10 +74,10 @@ _EXACT = {
         ("#F5F5F3", _BG): "#272833", ("#FFFFFF", _BG): "#272833",
         ("#EDEDED", _BG): "#2F3140",
         # Status colours: readable tints on the dark ground.
-        ("#3B6D11", _FG): "#5FD3A6", ("#A32D2D", _FG): "#F08A8A",
-        ("#639922", _BORDER): "#2F6B58", ("#639922", _BG): "#10875F",
+        ("#A32D2D", _FG): "#F08A8A",
+        ("#0891B2", _BORDER): "#2D5666", ("#0891B2", _BG): "#0E7490",
         ("#854F0B", _FG): "#F2B36B",
-        ("#EAF3DE", _BG): "#18302B", ("#FCEBEB", _BG): "#3A1E1E",
+        ("#FCEBEB", _BG): "#3A1E1E",
         ("#FAEEDA", _BG): "#3A2C17",
         # Best run of a sweep: muted cyan, same family as the finished phase card.
         ("#E3F4F8", _BG): "#1B2E38", ("#9AD6E3", _BORDER): "#2D5666",
@@ -571,7 +570,7 @@ _CMP_TOPBAR = "#cmp_topbar { background-color: #FFFFFF; border-bottom: 1px solid
 
 # Old saturated pills / beige bands → the palette of the table's state chips.
 _CMP_SWAP = {
-    "#C5EAAB": "#EAF3DE", "#2D6A0A": "#3B6D11",     # identical
+    "#B5E3EE": "#E3F4F8", "#155E75": "#0E7490",     # identical
     "#A8CCF0": "#E6F1FB", "#0D4D8A": "#185FA5",     # compatible
     "#F5AAAA": "#FCEBEB", "#8B1A1A": "#A32D2D",     # different
     "#F5D9A8": "#FAEEDA", "#6B3D0A": "#854F0B",     # only in reference

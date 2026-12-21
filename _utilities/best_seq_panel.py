@@ -6,6 +6,7 @@ import time
 import datetime
 from typing import Dict, List, Optional, Tuple
 from PyQt5 import QtCore, QtGui, QtWidgets
+from .run_summary import BestSeqSummary
 from .shared import *
 from .shared import _get_base_dir, _profiles_dir, _tr, _json_mod
 
@@ -1540,17 +1541,22 @@ class BestSeqPanel(QtWidgets.QWidget):
         self._log = QtWidgets.QPlainTextEdit()
         self._log.setReadOnly(True)
         self._log.setFont(QtGui.QFont("Consolas", 9))
-        self._log.setMinimumHeight(200)
+        self._log.setMinimumHeight(120)
         self._log.setSizePolicy(
             QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed
         )
         self._log.setStyleSheet(
             f"QPlainTextEdit {{ background:{GRAY_BG}; border:1px solid {GRAY_LINE}; "
-            f"border-radius:6px; padding:6px; color:{TEXT_PRI}; margin:0 20px 8px 20px; "
+            f"border-radius:6px; padding:6px; color:{TEXT_PRI}; "
             f"font-family:'Consolas','Courier New',monospace; }}"
         )
-        self._log.hide()
-        outer_layout.addWidget(self._log, 0)
+        self._summary = BestSeqSummary(self._log)
+        self._summary.logToggled.connect(self._adjust_log_height)
+        # Only as tall as its content: the settings above keep the rest.
+        self._summary.setSizePolicy(
+            QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Maximum)
+        self._summary.hide()
+        outer_layout.addWidget(self._summary, 0)
 
         # ── Elapsed-time timer ──
         self._info_base   = ""
@@ -1823,7 +1829,8 @@ class BestSeqPanel(QtWidgets.QWidget):
         self._info_base = ""
         self._elapsed_timer.stop()
         self._log.clear()
-        self._log.hide()
+        self._summary.reset()
+        self._summary.hide()
         self._lbl_status.setText("")
         self._lbl_req.hide()
         self._lbl_sample_preview.setText("")
@@ -1870,7 +1877,8 @@ class BestSeqPanel(QtWidgets.QWidget):
         self._log.setPlainText("\n".join(lines))
 
     def update_status(self, key: str, text: str):
-        self._log.show()
+        self._summary.show()
+        self._summary.feed(key, text)
         self._adjust_log_height()
         if key == "info":
             self._info_base = text
@@ -1883,6 +1891,7 @@ class BestSeqPanel(QtWidgets.QWidget):
         m, s    = divmod(rem, 60)
         t_str   = f"{h}h {m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
         self._log_slots["info"] = f"{self._info_base}  │  Time: {t_str}"
+        self._summary.set_elapsed(t_str)
         self._rebuild_log()
 
     def set_running(self, running: bool):
@@ -1892,7 +1901,8 @@ class BestSeqPanel(QtWidgets.QWidget):
         if running:
             self._start_time = time.monotonic()
             self._elapsed_timer.start()
-            self._log.show()
+            self._summary.reset()
+            self._summary.show()
             self._adjust_log_height()
         else:
             self._elapsed_timer.stop()
@@ -1900,6 +1910,7 @@ class BestSeqPanel(QtWidgets.QWidget):
     def set_progress(self, current: int, total: int):
         if total > 0:
             pct = int(current * 100 / total)
+            self._summary.set_percent(pct)
             bar_len = 28
             filled = int(bar_len * current / total)
             bar = "█" * filled + " " * (bar_len - filled)

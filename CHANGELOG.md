@@ -13,6 +13,32 @@ adjustments).
 
 ---
 
+## [Unreleased]
+
+### Added
+- Parameter Sweep: **Open in window** shows the combinations table in a separate,
+  resizable window that keeps updating while the sweep runs.
+
+### Changed
+- BLAST API Search: summary cards, one card per stage and a warning strip in
+  place of the text log, which is now folded under **Detailed log**.
+- Best Sequence: the same summary view (identified, mismatches, no hit,
+  samples, review flags), with the text log under **Detailed log**.
+- Results: larger numbers in the four summary cards.
+- Success/OK color changed from mint green to cyan (interface, HTML report and
+  Excel highlights).
+- Parameter Sweep: larger text in the combination tables.
+- Parameter sweeps (and any repeated run in the same session) reuse the MAFFT
+  alignments already computed for identical reads and options, up to 256 MB in
+  memory; same results, less time.
+
+### Fixed
+- `secondary_variants.fa`: when several samples shared a secondary sequence, only
+  one of them (which one depended on thread timing) got the `type=corrected`
+  record. Every one of them now gets it.
+
+---
+
 ## [1.3.0] — 2026-12-20
 
 ### Added

@@ -566,7 +566,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._preview_table.horizontalHeader().setStretchLastSection(True)
         self._preview_table.setStyleSheet(
             f"QTableWidget {{ background:{WHITE}; border:1px solid {GRAY_LINE};"
-            f" border-radius:8px; font-size:13px; gridline-color:{GRAY_LINE}; }}"
+            f" border-radius:8px; font-size:16px; gridline-color:{GRAY_LINE}; }}"
             f"QHeaderView::section {{ background:{GRAY_BG}; color:{TEXT_SEC};"
             f" font-weight:600; border:none; border-bottom:1px solid {GRAY_LINE};"
             f" padding:4px 8px; }}")
@@ -840,6 +840,13 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._lbl_runs_count = make_label("", size=13, color=TEXT_SEC)
         runs_head.addWidget(self._lbl_runs_count)
         runs_head.addStretch()
+        self._float_btn = QtWidgets.QPushButton("Open in window")
+        self._float_btn.setObjectName("secondary_btn")
+        self._float_btn.setFixedHeight(38)
+        self._float_btn.setToolTip("Show the table in a separate, resizable window")
+        self._float_btn.clicked.connect(self._float_runs_table)
+        runs_head.addWidget(self._float_btn)
+        self._runs_window = None
         self._export_btn = QtWidgets.QPushButton("Export CSV")
         self._export_btn.setObjectName("secondary_btn")
         self._export_btn.setFixedHeight(38)
@@ -857,11 +864,18 @@ class BatchSweepPanel(QtWidgets.QWidget):
             QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Expanding)
         self._runs_table.setStyleSheet(
             f"QTableWidget {{ background:{WHITE}; border:1px solid {GRAY_LINE};"
-            f" border-radius:8px; font-size:13px; gridline-color:{GRAY_LINE}; }}"
+            f" border-radius:8px; font-size:16px; gridline-color:{GRAY_LINE}; }}"
             f"QHeaderView::section {{ background:{GRAY_BG}; color:{TEXT_SEC};"
-            f" font-weight:600; border:none; border-bottom:1px solid {GRAY_LINE};"
-            f" padding:4px 8px; }}")
+            f" font-size:15px; font-weight:600; border:none;"
+            f" border-bottom:1px solid {GRAY_LINE}; padding:6px 10px; }}")
+        self._runs_table.verticalHeader().setDefaultSectionSize(34)
         sv.addWidget(self._runs_table, 1)
+        self._runs_slot = sv
+        self._lbl_floating = make_label(
+            "The table is open in a separate window.", size=14, color=TEXT_HINT)
+        self._lbl_floating.setAlignment(QtCore.Qt.AlignCenter)
+        self._lbl_floating.hide()
+        sv.addWidget(self._lbl_floating, 1)
         self._sweep_view.hide()
         pl.addWidget(self._sweep_view, 1)
 
@@ -1653,8 +1667,48 @@ class BatchSweepPanel(QtWidgets.QWidget):
         t.horizontalHeader().setSortIndicator(0, QtCore.Qt.AscendingOrder)
         t.setSortingEnabled(True)
         self._refresh_runs()
+        # Measure with the style sheet's font, not the default one: the view
+        # is still hidden here.
+        t.ensurePolished()
+        t.horizontalHeader().ensurePolished()
         t.resizeColumnsToContents()
         self._sweep_view.show()
+
+    def _float_runs_table(self):
+        """Move the runs table to its own window (the same widget, so it keeps
+        updating while the sweep runs); closing the window brings it back."""
+        if self._runs_window is not None:
+            self._runs_window.showNormal()
+            self._runs_window.raise_()
+            self._runs_window.activateWindow()
+            return
+        win = QtWidgets.QDialog(self)
+        win.setWindowTitle("Parameter Sweep — combinations")
+        win.setWindowFlags(QtCore.Qt.Window | QtCore.Qt.WindowMinMaxButtonsHint
+                           | QtCore.Qt.WindowCloseButtonHint)
+        lay = QtWidgets.QVBoxLayout(win)
+        lay.setContentsMargins(10, 10, 10, 10)
+        lay.addWidget(self._runs_table)
+        self._runs_table.show()
+        self._lbl_floating.show()
+        win.finished.connect(self._dock_runs_table)
+        screen = self.screen().availableGeometry()
+        # Wide enough for every column, within the screen.
+        columns = self._runs_table.horizontalHeader().length() + 180
+        win.resize(min(max(900, columns), int(screen.width() * 0.95)),
+                   min(750, int(screen.height() * 0.85)))
+        self._runs_window = win
+        win.show()
+
+    def _dock_runs_table(self, _result=0):
+        win, self._runs_window = self._runs_window, None
+        if win is None:
+            return
+        self._lbl_floating.hide()
+        self._runs_slot.insertWidget(
+            self._runs_slot.indexOf(self._lbl_floating), self._runs_table, 1)
+        self._runs_table.show()
+        win.deleteLater()
 
     def _cols(self):
         n = len(self._run_vkeys)

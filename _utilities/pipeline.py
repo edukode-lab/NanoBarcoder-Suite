@@ -36,7 +36,7 @@ import fileinput
 import itertools
 import heapq
 import subprocess
-from collections import Counter, defaultdict
+from collections import Counter, OrderedDict, defaultdict
 from itertools import zip_longest, combinations
 import edlib
 from Bio.Seq import Seq
@@ -445,7 +445,76 @@ def optimal_worker_count(requested=None):
     return max(1, min(int(requested), phys))
 
 
+class _AlignmentCache:
+    """Session-wide LRU of disttbfast outputs.
+
+    A parameter sweep that reuses Phase 1 hands disttbfast the same reads with
+    the same options in every combination: the consensus and variant settings
+    only act on the finished alignment. The key is the content of the input
+    FASTA plus the options, never its path, so a hit is byte-for-byte what a
+    new call would print. Thread-safe (the consensus workers are threads)."""
+
+    def __init__(self, max_bytes):
+        self.max_bytes = max_bytes
+        self._lock = threading.Lock()
+        self._data = OrderedDict()
+        self._size = 0
+
+    @staticmethod
+    def key(cmd_args):
+        """Key for a `disttbfast <options> -i <fasta>` call, or None if the
+        call has another shape or the input cannot be read (not cached)."""
+        if len(cmd_args) < 3 or cmd_args[-2] != "-i":
+            return None
+        digest = hashlib.sha256("\0".join(cmd_args[:-2]).encode("utf-8"))
+        digest.update(b"\0\0")
+        try:
+            with open(cmd_args[-1], "rb") as fh:
+                digest.update(fh.read())
+        except OSError:
+            return None
+        return digest.digest()
+
+    def get(self, key):
+        with self._lock:
+            value = self._data.get(key)
+            if value is not None:
+                self._data.move_to_end(key)
+            return value
+
+    def put(self, key, value):
+        if not value or len(value) > self.max_bytes:
+            return
+        with self._lock:
+            old = self._data.pop(key, None)
+            if old is not None:
+                self._size -= len(old)
+            self._data[key] = value
+            self._size += len(value)
+            while self._size > self.max_bytes:
+                self._size -= len(self._data.popitem(last=False)[1])
+
+
+ALIGNMENT_CACHE = _AlignmentCache(256 * 1024 * 1024)
+
+
 def _run_disttbfast(cmd_args, timeout=120):
+    """
+    Returns the alignment disttbfast prints for `cmd_args`, from ALIGNMENT_CACHE
+    when the same input was already aligned with the same options.
+    """
+    key = ALIGNMENT_CACHE.key(cmd_args)
+    if key is not None:
+        cached = ALIGNMENT_CACHE.get(key)
+        if cached is not None:
+            return cached
+    output = _call_disttbfast(cmd_args, timeout)
+    if key is not None:
+        ALIGNMENT_CACHE.put(key, output)
+    return output
+
+
+def _call_disttbfast(cmd_args, timeout):
     """
     Runs disttbfast.exe in this worker's working directory.
     disttbfast creates fixed-name files (conflicts, pre, trace, order) in its

@@ -10,6 +10,7 @@ from typing import Dict, List, Optional, Tuple
 from PyQt5 import QtCore, QtGui, QtWidgets
 from .shared import *
 from .shared import _get_base_dir, _profiles_dir, _tr, _json_mod
+from .run_summary import BlastSummary
 from .best_seq_panel import (
     _RefDropZone, read_tax_reference, QUERY_TAX_COLUMNS,
     sample_id_of, lookup_tax, concordance_level, display_taxon,
@@ -981,7 +982,7 @@ class _LogSplitter(QtWidgets.QSplitter):
             return
         self._sized = True
         h = self.height()
-        log_h = max(int(h * 0.3), 200)
+        log_h = max(int(h * 0.3), 200, self._log.sizeHint().height())
         self.setSizes([max(h - log_h, 0), log_h])
 
 
@@ -1932,11 +1933,13 @@ class BlastPanel(QtWidgets.QWidget):
         self._log.setMinimumHeight(90)
         self._log.setStyleSheet(
             f"QPlainTextEdit {{ background:{GRAY_BG}; border:1px solid {GRAY_LINE}; "
-            f"border-radius:6px; padding:6px; color:{TEXT_PRI}; margin:0 20px 8px 20px; "
+            f"border-radius:6px; padding:6px; color:{TEXT_PRI}; "
             f"font-family:'Consolas','Courier New',monospace; }}"
         )
-        self._log.hide()
-        self._log_split = _LogSplitter(scroll, self._log)
+        self._summary = BlastSummary(self._log)
+        self._summary.logToggled.connect(self._fit_summary)
+        self._summary.hide()
+        self._log_split = _LogSplitter(scroll, self._summary)
         outer_layout.addWidget(self._log_split, 1)
 
         # ── Elapsed-time timer ──
@@ -2439,7 +2442,8 @@ class BlastPanel(QtWidgets.QWidget):
         self._info_base = ""
         self._elapsed_timer.stop()
         self._log.clear()
-        self._log.hide()
+        self._summary.reset()
+        self._summary.hide()
         self._open_folder_btn.hide()
         self._send_best_btn.hide()
         self._best_seq_pair = []
@@ -2473,8 +2477,9 @@ class BlastPanel(QtWidgets.QWidget):
 
     def update_status(self, key: str, text: str):
         """Update a named live slot and refresh the display."""
-        self._log.show()
+        self._summary.show()
         self._log_split.size_log_once()
+        self._summary.feed(key, text)
         if key == "info":
             self._info_base = text      # save static part; timer appends elapsed
         self._log_slots[key] = text
@@ -2487,6 +2492,7 @@ class BlastPanel(QtWidgets.QWidget):
         m, s    = divmod(rem, 60)
         t_str   = f"{h}h {m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
         self._log_slots["info"] = f"{self._info_base}  │  Time: {t_str}"
+        self._summary.set_elapsed(t_str)
         self._rebuild_log()
 
     def set_running(self, running: bool):
@@ -2500,14 +2506,24 @@ class BlastPanel(QtWidgets.QWidget):
             self._best_seq_pair = []
             self._start_time = time.monotonic()
             self._elapsed_timer.start()
-            self._log.show()
+            self._summary.reset()
+            self._summary.show()
             self._log_split.size_log_once()
         else:
             self._elapsed_timer.stop()
 
+    def _fit_summary(self):
+        """Give the bottom pane the height the summary needs, log open or not."""
+        total = sum(self._log_split.sizes())
+        want = self._summary.sizeHint().height()
+        if self._summary.log_open():
+            want = max(want, int(total * 0.6))
+        self._log_split.setSizes([max(total - want, 0), want])
+
     def set_progress(self, current: int, total: int):
         if total > 0:
             pct = int(current * 100 / total)
+            self._summary.set_percent(pct)
             bar_len = 28
             filled = int(bar_len * current / total)
             bar = "█" * filled + " " * (bar_len - filled)

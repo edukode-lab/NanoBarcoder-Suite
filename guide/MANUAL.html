@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NanoBarcoder Suite 1.3.0 — User Manual</title>
+<title>NanoBarcoder Suite 1.4.0 — User Manual</title>
 <style>
   :root{
     --blue:#185FA5; --blue-mid:#378ADD; --blue-lt:#E6F1FB;
@@ -113,7 +113,7 @@
 <aside id="sidebar">
   <div class="brand">
     <h1>NanoBarcoder Suite</h1>
-    <span class="ver">v1.3.0 — User Manual</span>
+    <span class="ver">v1.4.0 — User Manual</span>
   </div>
   <nav>
     <div class="sec">Getting started</div>
@@ -1825,7 +1825,7 @@ arbiter. Open it from <b>Best Sequence</b> in the sidebar, just below <b>BLAST</
 <b>Select best sequences →</b> with two or more.</p>
 <div class="tip">
 The single-run mode is the quick way to triage one BLAST run: it produces the same report
-and the same <code>_identified</code> / <code>_no_blast_hit</code> / <code>_tax_mismatch</code> split, so you can pull out
+and the same <code>_identified</code> / <code>_no_blast_hit</code> / <code>_tax_mismatch</code> / <code>_no_reference</code> split, so you can pull out
 the sequences with a taxonomic match — and spot the <code>tax_mismatch</code> ones — without
 having to process the library twice.
 </div>
@@ -2036,10 +2036,12 @@ by default, or a folder you pick):</p>
   <tr><td><code>bestseq-&lt;ts&gt;_tax_mismatch.fasta</code></td>
       <td>Sequences with good hits that <b>contradict</b> the expected taxonomy — what a
           contamination, an index hop or a mislabelled voucher looks like. Review these
-          first. Sequences with hits but <b>no expected taxonomy</b> to compare with (sample
-          missing from the reference, or with empty ranks) also land here, flagged
-          <code>no_query_taxonomy</code> in the report, so they never silently leave the
-          identified set &mdash; complete the reference and run again.</td></tr>
+          first.</td></tr>
+  <tr><td><code>bestseq-&lt;ts&gt;_no_reference.fasta</code></td>
+      <td>Sequences with hits but <b>no expected taxonomy</b> to compare with (sample
+          missing from the reference, or with empty ranks), flagged
+          <code>no_query_taxonomy</code> in the report. Not a mismatch: complete the
+          reference and run again.</td></tr>
   <tr><td><code>bestseq-&lt;ts&gt;.tsv</code> / <code>.xlsx</code></td>
       <td>Decision report, one row per sample (see below).</td></tr>
   <tr><td><code>bestseq_run_log_&lt;ts&gt;.txt</code></td>
@@ -2061,8 +2063,8 @@ the status line report how many sequences fell in each.
 The split is decided by <b>taxonomy alone</b>. A sample whose sequence came out identical in
 every run has a reproducible consensus, but that says nothing about whether it is the right
 organism — the same wrong template amplified under every parameter set is still wrong. If
-its hits match no taxonomic rank it goes to <code>_no_blast_hit</code> or
-<code>_tax_mismatch</code> like any other, and must be reviewed. Use the <b>Decision</b> column of the report to tell those apart from the
+its hits match no taxonomic rank it goes to <code>_no_blast_hit</code>,
+<code>_tax_mismatch</code> or <code>_no_reference</code> like any other, and must be reviewed. Use the <b>Decision</b> column of the report to tell those apart from the
 samples that also disagreed between runs.
 </div>
 
@@ -2280,9 +2282,9 @@ notes are ordinary text files:</p>
       <td>Pressing Enter inside a list, checklist or blockquote continues the same
           marker on the next line.</td></tr>
   <tr><td>Find &amp; replace</td><td><kbd>Ctrl+F</kbd> opens a Find/Replace/Replace-All bar.</td></tr>
-  <tr><td>Preview toggle</td>
-      <td>The <b>👁</b> button switches between the raw Markdown source and a rendered,
-          read-only preview.</td></tr>
+  <tr><td>View and edit</td>
+      <td>Notes open <b>formatted</b> and read-only. <b>✏ Edit</b> switches to the Markdown source,
+          where the same button reads <b>👁 View</b> to return. A new note opens ready to write.</td></tr>
 </table>
 
 <h4>Managing notes</h4>
@@ -2726,7 +2728,7 @@ identification with real-time barcoding facilitated by Oxford Nanopore R10.4.
 </main>
 
 <footer>
-NanoBarcoder Suite 1.3.0 — User Manual · Generated for the research community ·
+NanoBarcoder Suite 1.4.0 — User Manual · Generated for the research community ·
 Defaults shown are tuned for the 658&nbsp;bp COI barcode.
 </footer>
 

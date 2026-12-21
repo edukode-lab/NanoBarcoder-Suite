@@ -1980,10 +1980,10 @@ class _BestSeqWorker(QtCore.QThread):
     The selected sequences are written to '_all', split by why they are or are
     not identified: '_identified' (best hit concordant at some rank),
     '_no_blast_hit' (BLAST found nothing similar: no hit, or only hits shorter
-    than the minimum alignment) and '_tax_mismatch' (good hits that contradict
-    the expected taxonomy). A sequence with hits but no expected taxonomy to
-    compare them with (sample missing from the reference, or empty there) also
-    goes to '_tax_mismatch', flagged 'no_query_taxonomy' in the report. The
+    than the minimum alignment), '_tax_mismatch' (good hits that contradict
+    the expected taxonomy) and '_no_reference' (hits, but no expected taxonomy
+    to compare them with: sample missing from the reference, or empty there;
+    flag 'no_query_taxonomy' in the report). The
     split is decided by taxonomy alone — being identical in every run makes a
     consensus reproducible, not identified.
     """
@@ -2589,6 +2589,7 @@ class _BestSeqWorker(QtCore.QThread):
         fa_id    = os.path.join(output_dir, f"bestseq-{mydate}_identified.fasta")
         fa_nohit = os.path.join(output_dir, f"bestseq-{mydate}_no_blast_hit.fasta")
         fa_mism  = os.path.join(output_dir, f"bestseq-{mydate}_tax_mismatch.fasta")
+        fa_noref = os.path.join(output_dir, f"bestseq-{mydate}_no_reference.fasta")
 
         n_samples   = len(candidates)
         n_identical = 0
@@ -2607,6 +2608,7 @@ class _BestSeqWorker(QtCore.QThread):
             fh_id    = open(fa_id,    "w", encoding="utf-8")
             fh_nohit = open(fa_nohit, "w", encoding="utf-8")
             fh_mism  = open(fa_mism,  "w", encoding="utf-8")
+            fh_noref = open(fa_noref, "w", encoding="utf-8")
         except PermissionError as e:
             self.taskError.emit(f"Could not write output files (locked/permission denied):\n{e}")
             return
@@ -2748,13 +2750,13 @@ class _BestSeqWorker(QtCore.QThread):
                     n_written["no_blast_hit"] += 1
                     if best["n_hits_raw"]:
                         n_written["below_min_aln"] += 1
+                elif not any(best["qtax"].values()):
+                    # Hits, but nothing to compare them with: not a mismatch.
+                    fh_noref.write(record)
+                    n_written["no_query_tax"] += 1
                 else:
-                    # Includes hits with no expected taxonomy to compare with
-                    # (flag no_query_taxonomy): not identified, for review.
                     fh_mism.write(record)
                     n_written["tax_mismatch"] += 1
-                    if not any(best["qtax"].values()):
-                        n_written["no_query_tax"] += 1
 
                 self._emit_progress(0.5 + 0.5 * done / n_samples)
                 if done % 25 == 0 or done == n_samples:
@@ -2766,7 +2768,7 @@ class _BestSeqWorker(QtCore.QThread):
                         f"{n_identical} identical · {n_selected} decided by BLAST"
                     )
         finally:
-            for fh in (fh_tsv, fh_all, fh_id, fh_nohit, fh_mism):
+            for fh in (fh_tsv, fh_all, fh_id, fh_nohit, fh_mism, fh_noref):
                 try:
                     fh.close()
                 except Exception:
@@ -2774,7 +2776,8 @@ class _BestSeqWorker(QtCore.QThread):
 
         # A FASTA that received no sequence is not left behind as an empty file.
         fa_counts = {fa_all: "all", fa_id: "identified",
-                     fa_nohit: "no_blast_hit", fa_mism: "tax_mismatch"}
+                     fa_nohit: "no_blast_hit", fa_mism: "tax_mismatch",
+                     fa_noref: "no_query_tax"}
         for fa_path, key in fa_counts.items():
             if n_written[key] == 0:
                 try:
@@ -2790,7 +2793,7 @@ class _BestSeqWorker(QtCore.QThread):
         if n_files == 1:
             self.statusUpdated.emit(
                 "select",
-                f"Classified  │ {n_single}/{n_samples} sequences by taxonomic match"
+                f"Classified  │ {n_written['identified']}/{n_samples} sequences by taxonomic match"
             )
         else:
             self.statusUpdated.emit(
@@ -2814,9 +2817,8 @@ class _BestSeqWorker(QtCore.QThread):
             f"{status_str}   │ {n_written['all']} {kept} · "
             f"{n_written['identified']} identified · "
             f"{n_written['no_blast_hit']} no BLAST hit · "
-            f"{n_written['tax_mismatch']} taxonomic mismatch"
-            + (f" ({n_written['no_query_tax']} without expected taxonomy)"
-               if n_written["no_query_tax"] else "")
+            f"{n_written['tax_mismatch']} taxonomic mismatch · "
+            f"{n_written['no_query_tax']} no reference"
         )
         self.statusUpdated.emit("result", result_msg)
 
@@ -2887,9 +2889,9 @@ class _BestSeqWorker(QtCore.QThread):
             f"    no BLAST hit        : {n_written['no_blast_hit']}"
             f"  (no hit at all: {n_written['no_blast_hit'] - n_written['below_min_aln']}"
             f" · only hits below the minimum alignment: {n_written['below_min_aln']})",
-            f"    taxonomic mismatch  : {n_written['tax_mismatch']}"
-            + (f"  (of which {n_written['no_query_tax']} without expected taxonomy:"
-               f" flag no_query_taxonomy)" if n_written["no_query_tax"] else ""),
+            f"    taxonomic mismatch  : {n_written['tax_mismatch']}",
+            f"    no reference        : {n_written['no_query_tax']}"
+            "  (hits, but no expected taxonomy: flag no_query_taxonomy)",
             "",
             "  Taxonomic level reached by the selected sequence:",
         ]
@@ -2914,6 +2916,7 @@ class _BestSeqWorker(QtCore.QThread):
             f"  Taxonomically identified : {_fa_line(fa_id, 'identified')}",
             f"  No BLAST hit             : {_fa_line(fa_nohit, 'no_blast_hit')}",
             f"  Taxonomic mismatch       : {_fa_line(fa_mism, 'tax_mismatch')}",
+            f"  No reference             : {_fa_line(fa_noref, 'no_query_tax')}",
             "",
             "NOTE: the subsets split strictly on taxonomic concordance and together add",
             "      up to the '_all' file. '_identified' holds the sequences whose best hit",
@@ -2921,9 +2924,9 @@ class _BestSeqWorker(QtCore.QThread):
             "      for which BLAST found nothing similar in the database (no hit, or only",
             "      short local hits below the minimum alignment): an unknown or poorly",
             "      represented taxon, or a non-target / low-quality sequence.",
-            "      '_tax_mismatch' holds those with good hits of another taxon, and those",
-            "      with hits but no expected taxonomy to compare with (flag",
-            "      no_query_taxonomy: complete the reference). A sequence",
+            "      '_tax_mismatch' holds those with good hits of another taxon.",
+            "      '_no_reference' holds those with hits but no expected taxonomy to",
+            "      compare with (complete the reference and run again). A sequence",
             "      identical in every run is a reproducible consensus, not a verified",
             "      identification: without a taxonomic hit it is split like any other.",
             "      Use the 'Decision' column of the report to tell those apart from the",

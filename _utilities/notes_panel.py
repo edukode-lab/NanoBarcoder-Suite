@@ -21,6 +21,7 @@ import datetime
 import unicodedata
 
 from PyQt5 import QtCore, QtGui, QtWidgets
+import ont_ui
 
 from .shared import (
     _get_base_dir,
@@ -639,15 +640,15 @@ class NotesPanel(QtWidgets.QWidget):
 
         lay.addStretch()
 
-        # Editing controls are disabled while the rendered preview is shown.
+        # Notes open rendered; editing controls are enabled by the Edit button.
         self._edit_only = [bold_btn, italic_btn, underline_btn, strike_btn,
                            self._heading_combo, bullet_btn, number_btn,
                            insert_btn, find_btn]
 
-        self._preview_btn = make_btn("👁", "Toggle rendered preview",
-                                     self._toggle_preview, checkable=True)
-        self._preview_btn.setFixedWidth(40)
-        lay.addWidget(self._preview_btn)
+        self._edit_btn = make_btn("✏ Edit", "Edit this note", self._apply_view,
+                                  checkable=True)
+        self._edit_btn.setFixedWidth(84)
+        lay.addWidget(self._edit_btn)
 
         return bar
 
@@ -904,8 +905,12 @@ class NotesPanel(QtWidgets.QWidget):
             cur.insertText(new)
             cur.endEditBlock()
 
-    def _toggle_preview(self):
-        on = self._preview_btn.isChecked()
+    def _apply_view(self, *_):
+        """Show the note rendered or, while Edit is pressed, its source."""
+        on = not self._edit_btn.isChecked()     # on = rendered
+        # The label says what pressing it does.
+        self._edit_btn.setText("✏ Edit" if on else "👁 View")
+        self._edit_btn.setToolTip("Edit this note" if on else "See this note formatted")
         if on:
             self._find_bar.hide()
             source = self._preview_markdown(self._editor.toPlainText())
@@ -957,6 +962,24 @@ class NotesPanel(QtWidgets.QWidget):
                 out[-1] = line + "  "
         return "\n".join(out)
 
+    @staticmethod
+    def _themed(color: str, role: str) -> QtGui.QColor:
+        """Text-document formats are not reached by the style-sheet theming."""
+        qcolor = QtGui.QColor(color)
+        return ont_ui.remap_qcolor(qcolor, role) if ont_ui.current_theme() == "dark" else qcolor
+
+    def _block_fill(self) -> QtGui.QColor:
+        """Behind quotes and code: it has to stand out from the preview."""
+        # In the dark theme GRAY_CARD maps to the preview's own colour.
+        if ont_ui.current_theme() == "dark":
+            return QtGui.QColor(ont_ui.tok("card_border"))
+        return QtGui.QColor(GRAY_CARD)
+
+    def refresh_theme(self):
+        """The preview's colours are baked into the document: render it again."""
+        if not self._edit_btn.isChecked():
+            self._apply_view()
+
     def _style_preview(self) -> None:
         """Dress up the plain result of QTextEdit.setMarkdown(): it parses
         Markdown correctly but renders it with a tiny generic font, unstyled
@@ -989,13 +1012,13 @@ class NotesPanel(QtWidgets.QWidget):
                 new_bf.setTopMargin(max(bf.topMargin(), 12))
                 new_bf.setBottomMargin(max(bf.bottomMargin(), 4))
             elif is_code:
-                new_bf.setBackground(QtGui.QColor(GRAY_CARD))
+                new_bf.setBackground(self._block_fill())
                 new_bf.setLeftMargin(14)
                 new_bf.setRightMargin(14)
                 new_bf.setTopMargin(0)
                 new_bf.setBottomMargin(0)
             elif is_quote:
-                new_bf.setBackground(QtGui.QColor(GRAY_CARD))
+                new_bf.setBackground(self._block_fill())
                 new_bf.setLeftMargin(18)
                 new_bf.setTopMargin(0)
                 new_bf.setBottomMargin(0)
@@ -1013,7 +1036,7 @@ class NotesPanel(QtWidgets.QWidget):
                                  QtGui.QTextCursor.KeepAnchor)
                 hfmt = QtGui.QTextCharFormat()
                 hfmt.setFontPointSize(size)
-                hfmt.setForeground(QtGui.QColor(BLUE))
+                hfmt.setForeground(self._themed(BLUE, ont_ui._FG))
                 hcur.mergeCharFormat(hfmt)
 
             block = block.next()
@@ -1026,13 +1049,13 @@ class NotesPanel(QtWidgets.QWidget):
                 fmt = obj.format()
                 fmt.setBorder(1)
                 fmt.setBorderStyle(QtGui.QTextFrameFormat.BorderStyle_Solid)
-                fmt.setBorderBrush(QtGui.QColor(GRAY_LINE))
+                fmt.setBorderBrush(self._themed(GRAY_LINE, ont_ui._BORDER))
                 fmt.setCellPadding(6)
                 fmt.setCellSpacing(0)
                 obj.setFormat(fmt)
                 header_fmt = QtGui.QTextCharFormat()
                 header_fmt.setFontWeight(QtGui.QFont.Bold)
-                header_fmt.setBackground(QtGui.QColor(GRAY_CARD))
+                header_fmt.setBackground(self._themed(GRAY_CARD, ont_ui._BG))
                 for col in range(obj.columns()):
                     cell = obj.cellAt(0, col)
                     cc = cell.firstCursorPosition()
@@ -1155,9 +1178,14 @@ class NotesPanel(QtWidgets.QWidget):
         self._loading = False
 
     def _load_into_editor(self, note: _Note | None) -> None:
+        # Another note opens rendered; reloading the same one (after a save)
+        # keeps the view it was in.
+        same = (note is not None and self._current is not None
+                and note.path == self._current.path)
+        if not same:
+            self._edit_btn.setChecked(False)
         self._current = note
         self._loading = True
-        self._reset_preview()
         if note is None:
             self._clear_editor()
             self._set_editor_enabled(False)
@@ -1166,15 +1194,10 @@ class NotesPanel(QtWidgets.QWidget):
             self._tags_edit.setText(note.tags)
             self._editor.setPlainText(note.body)
             self._set_editor_enabled(True)
+        self._apply_view()
         self._loading = False
         self._dirty = False
         self._update_status()
-
-    def _reset_preview(self) -> None:
-        """Always return to the source-edit view when switching notes."""
-        if self._preview_btn.isChecked():
-            self._preview_btn.setChecked(False)
-            self._toggle_preview()
 
     def _clear_editor(self) -> None:
         self._loading = True
@@ -1226,6 +1249,8 @@ class NotesPanel(QtWidgets.QWidget):
         self._search.blockSignals(False)
         self.refresh()
         self._select_path(path)
+        self._edit_btn.setChecked(True)     # a new note is there to be written
+        self._apply_view()
         self._title_edit.setFocus()
         self._title_edit.selectAll()
 

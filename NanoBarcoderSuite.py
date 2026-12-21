@@ -9,7 +9,7 @@ from __future__ import annotations
 # Single source of truth for the program version (MAJOR.MINOR.PATCH).
 # MAJOR: incompatible changes (profiles, .cfg, outputs); MINOR: new features;
 # PATCH: fixes and small adjustments.  Release tags are "v" + __version__.
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 # GitHub repository queried for newer releases at start-up.
 UPDATE_REPO = "edukode-lab/NanoBarcoder-Suite"
 
@@ -7167,6 +7167,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._sidebar.refresh_theme()
         self._refresh_title_icons()
         self._panel_progress.refresh_log_theme()
+        self._panel_notes.refresh_theme()
         QtCore.QSettings(UI_SETTINGS_ORG, UI_SETTINGS_APP).setValue("ui/theme", theme)
 
     def _add_title_icons(self):

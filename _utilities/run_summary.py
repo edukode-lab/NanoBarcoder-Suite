@@ -55,7 +55,7 @@ class _RunSummary(QtWidgets.QWidget):
             lbl.setWordWrap(True)
             lbl.setStyleSheet(
                 f"QLabel#blast_stage {{ background:{GRAY_CARD}; border:1px solid {GRAY_LINE};"
-                f" border-radius:8px; padding:8px 12px; color:{TEXT_PRI}; font-size:15px; }}")
+                f" border-radius:8px; padding:8px 12px; color:{TEXT_PRI}; font-size:18px; }}")
             stage_row.addWidget(lbl, 1)
             self._stages[key] = (lbl, title)
         lay.addLayout(stage_row)
@@ -123,7 +123,7 @@ class _RunSummary(QtWidgets.QWidget):
         text = text.replace("✓", "").strip()
         mark = f"<span style='color:{ont_ui.tok('ok')}'>✓</span> " if done else ""
         lbl.setText(f"{mark}<b>{title}</b><br>"
-                    f"<span style='font-size:13px'>{html.escape(text)}</span>")
+                    f"<span style='font-size:16px'>{html.escape(text)}</span>")
 
     def feed(self, key: str, text: str):
         raise NotImplementedError
@@ -187,7 +187,8 @@ class BlastSummary(_RunSummary):
 
 class BestSeqSummary(_RunSummary):
     CARDS = (("identified", "Identified", True), ("mismatch", "Taxonomic mismatch", False),
-             ("nohit", "No BLAST hit", False), ("samples", "Samples", False))
+             ("nohit", "No BLAST hit", False), ("noref", "No reference", False),
+             ("samples", "Samples", False))
     STAGES = (("files", "Input"), ("select", "Selection"), ("review", "Review"))
 
     def set_elapsed(self, text: str):
@@ -216,13 +217,13 @@ class BestSeqSummary(_RunSummary):
             if head == "Output":
                 return
             found = re.search(r"(\d+) (?:best )?sequences · (\d+) identified · "
-                              r"(\d+) no BLAST hit · (\d+) taxonomic mismatch"
-                              r"(?: \((\d+) without expected taxonomy\))?", body)
+                              r"(\d+) no BLAST hit · (\d+) taxonomic mismatch · "
+                              r"(\d+) no reference", body)
             if found:
-                total, identified, nohit, mismatch, unknown = found.groups()
+                total, identified, nohit, mismatch, noref = found.groups()
                 self._cards["identified"].set_value(identified, f"of {total} sequences")
                 self._cards["nohit"].set_value(nohit)
-                self._cards["mismatch"].set_value(
-                    mismatch, f"{unknown} without expected taxonomy" if unknown else "")
+                self._cards["mismatch"].set_value(mismatch)
+                self._cards["noref"].set_value(noref, "no expected taxonomy")
             if head != "Completed":
                 self._add_note(f"{head}: {body}")

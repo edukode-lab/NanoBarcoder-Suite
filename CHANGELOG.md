@@ -15,6 +15,10 @@ adjustments).
 
 ## [Unreleased]
 
+---
+
+## [1.4.0] — 2026-12-21
+
 ### Added
 - Parameter Sweep: **Load last used** brings back the configuration of the last
   sweep started.
@@ -33,6 +37,9 @@ adjustments).
   resizable window that keeps updating while the sweep runs.
 
 ### Changed
+- Notes open formatted; an **Edit** button switches to the source
+  (and reads **View** while editing).
+- BLAST and Best Sequence: larger text in the stage cards.
 - Parameter Sweep: a single **Stop** button, which interrupts at once.
 - Parameter Sweep: the bar to drag is as visible as in BLAST, and table values
   are centred.
@@ -62,6 +69,10 @@ adjustments).
   memory; same results, less time.
 
 ### Fixed
+- Notes preview in the dark theme: quotes, code and table headers were white
+  with unreadable text.
+- Best Sequence: sequences without expected taxonomy are no longer counted as
+  taxonomic mismatch; they have their own card and `_no_reference.fasta`.
 - The check marks of Analysis and Results no longer show while an analysis or
   parameter sweep is still running.
 - Much shorter freezes of the window while an analysis or parameter sweep

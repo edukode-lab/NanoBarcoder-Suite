@@ -1619,7 +1619,11 @@ exactly this.</p>
 <p>Below the reference file drop zone, <b>Strip suffix from sample ID</b> (default
 <code>_all.fa</code>) is removed from that sample ID before the lookup, since consensus-building
 pipelines commonly carry it as part of the query name:
-<code>DNS-1343_all.fa;758;807 &rarr; DNS-1343</code>. Leave it blank if the query name's sample
+<code>DNS-1343_all.fa;758;807 &rarr; DNS-1343</code>. The field takes one suffix; several
+separated by commas (<code>_all.fa, _COI</code>: each is removed from the end of the name); or a
+regular expression after <code>re:</code> (<code>re:_(COI|CYTB)$</code>), whose matches are
+removed once any final <code>_all.fa</code> is gone. Matching is case-sensitive, and an invalid
+expression is reported and stops the run. Leave it blank if the query name's sample
 ID already matches the reference file's identifier exactly. A match is tried on the ID as
 typed first, then case-insensitively; a sample ID not found in the reference is left blank
 rather than guessed, and is counted in the run's result message so mismatches are visible

@@ -102,14 +102,50 @@ def is_variant_header(header) -> bool:
     return bool(_VARIANT_SUFFIX.search(str(header).split(";", 1)[0].strip()))
 
 
+SUFFIX_HELP = ("Accepts one suffix, several separated by commas (_all.fa, _COI), "
+               "or a regular expression after re: (re:_(COI|CYTB)$), whose "
+               "matches are removed.")
+
+
+def suffix_error(spec: str) -> str:
+    """'' if the suffix field can be used, else why its expression cannot."""
+    spec = spec.strip()
+    if spec.startswith("re:"):
+        try:
+            re.compile(spec[3:].strip())
+        except re.error as exc:
+            return f"Invalid regular expression: {exc}"
+    return ""
+
+
+def strip_sample_suffix(sample: str, spec: str) -> str:
+    """`sample` without what the suffix field names (see SUFFIX_HELP). A name
+    that would be left empty is kept as it is."""
+    spec = spec.strip()
+    if spec.startswith("re:"):
+        # '_all.fa' goes first, so that '...$' applies to the sample's own name.
+        base = sample[:-len(_ALL_FA)] if sample.endswith(_ALL_FA) else sample
+        try:
+            return re.sub(spec[3:].strip(), "", base) or sample
+        except re.error:
+            return sample
+    pending = sorted({s.strip() for s in spec.split(",") if s.strip()},
+                     key=len, reverse=True)
+    out = sample
+    while True:     # each suffix once, e.g. '_COI' and then '_all.fa'
+        hit = next((s for s in pending if out.endswith(s) and len(out) > len(s)), None)
+        if hit is None:
+            return out
+        out = out[:-len(hit)]
+        pending.remove(hit)
+
+
 def sample_id_of(query_name, strip_suffix: str = "") -> str:
     """Sample ID of a BLAST Query_name: the text before the first ';',
     without a secondary-variant '_var{i}' suffix, and with the configured
     suffix removed if present."""
     sample = _VARIANT_SUFFIX.sub("", str(query_name).split(";", 1)[0].strip())
-    if strip_suffix and sample.endswith(strip_suffix):
-        sample = sample[:-len(strip_suffix)]
-    return sample
+    return strip_sample_suffix(sample, strip_suffix) if strip_suffix else sample
 
 
 _ALL_FA = "_all.fa"
@@ -1470,7 +1506,8 @@ class BestSeqPanel(QtWidgets.QWidget):
         self._suffix_edit.setPlaceholderText("suffix stripped from the sample ID (optional)")
         self._suffix_edit.setToolTip(
             "The sample ID is the text before the first ';' in the header.\n"
-            "This suffix is removed from it, e.g. DNS-1343_all.fa;758;807 → DNS-1343."
+            "This suffix is removed from it, e.g. DNS-1343_all.fa;758;807 → DNS-1343.\n"
+            + SUFFIX_HELP
         )
         self._lbl_suffix = QtWidgets.QLabel("Strip suffix from sample ID:")
         self._lbl_sample_preview = QtWidgets.QLabel("")
@@ -1702,13 +1739,15 @@ class BestSeqPanel(QtWidgets.QWidget):
                 else "Select best sequences  →")
 
     def _on_suffix_changed(self, *_):
-        self._update_sample_preview()
-        if self._ref_check.isChecked():
-            self._describe_reference()
+        self._on_pairs()        # preview, reference check and Run button
 
     def _update_sample_preview(self):
         """'header → sample' for the first loaded FASTA, so the grouping is
         visible before running."""
+        error = suffix_error(self._suffix_edit.text())
+        if error:
+            self._lbl_sample_preview.setText(f"<span style='color:{RED}'>⚠  {error}</span>")
+            return
         pairs = self._drop.pairs()
         headers = fasta_headers(pairs[0]["fasta"]) if pairs else []
         if not headers:
@@ -1777,6 +1816,9 @@ class BestSeqPanel(QtWidgets.QWidget):
             elif not self._ref_ok:
                 ok, msg = False, ("The query taxonomy reference file cannot be used "
                                   "(see the message in the settings).")
+        error = suffix_error(self._suffix_edit.text())
+        if error:
+            ok, msg = False, error
         self._lbl_status.setText(msg)
         self._lbl_status.setStyleSheet(
             f"color:{TEXT_HINT};" if ok else f"color:{RED};"

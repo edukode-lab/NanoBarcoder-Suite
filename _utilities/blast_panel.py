@@ -17,6 +17,7 @@ from .best_seq_panel import (
     read_tax_reference_cached, reference_match_check, fasta_headers,
     table_column, _cached, reference_format_warning, reference_report_lines,
     reference_empty_ids, BLAST_RESULTS_SHEET, repeated_headers, repeated_note,
+    suffix_error, SUFFIX_HELP,
     
 )
 
@@ -1253,7 +1254,8 @@ class _ReferenceFileGroup:
         self.suffix_edit.setPlaceholderText("suffix stripped from the sample ID (optional)")
         self.suffix_edit.setToolTip(
             "The sample ID is the text before the first ';' in the query name.\n"
-            "This suffix is removed from it, e.g. DNS-1343_all.fa;758;807 → DNS-1343."
+            "This suffix is removed from it, e.g. DNS-1343_all.fa;758;807 → DNS-1343.\n"
+            + SUFFIX_HELP
         )
         self.suffix_label.hide()
         self.suffix_edit.hide()
@@ -1330,6 +1332,12 @@ class _ReferenceFileGroup:
             self.info_label.setText(f"⚠  {exc}")
             self.info_label.setStyleSheet(f"color:{RED}; font-size:14px;")
             return
+        error = suffix_error(self.suffix_edit.text())
+        if error:
+            self.info_label.setText(f"⚠  {error}")
+            self.info_label.setStyleSheet(f"color:{RED}; font-size:14px;")
+            self.ok = True      # the file is fine; validate_or_warn stops the run
+            return
         self.ok = True
         check = ""
         if self.checked and self._names_provider is not None:
@@ -1360,6 +1368,10 @@ class _ReferenceFileGroup:
                 "Add a valid query taxonomy reference file, or uncheck "
                 "'I have a reference file with the query taxonomy'."
             )
+            return False
+        error = suffix_error(self.suffix)
+        if error:
+            QtWidgets.QMessageBox.warning(parent, "Sample ID suffix", error)
             return False
         self._describe()   # the data may have changed since the last check
         if self.checked and self.found == 0:

@@ -15,6 +15,10 @@ adjustments).
 
 ## [Unreleased]
 
+### Added
+- BLAST and Best Sequence: **Strip suffix from sample ID** accepts several
+  suffixes separated by commas, or a regular expression after `re:`.
+
 ---
 
 ## [1.4.0] — 2026-12-21

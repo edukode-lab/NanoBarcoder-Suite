@@ -16,6 +16,11 @@ adjustments).
 ## [Unreleased]
 
 ### Added
+- Parameter Sweep and Merge: `batch_sequences_report.tsv` (and the one for
+  secondary variants) lists, for each unique sequence, in how many and which
+  runs it came out.
+- Parameter Sweep opens with the last configuration used.
+- Parameter Sweep: **Clear** button to start again.
 - Parameter Sweep: a form to choose the parameters to vary and their values,
   with the number of combinations shown; no .cfg needed. Files can still be
   imported and exported.
@@ -26,6 +31,9 @@ adjustments).
   resizable window that keeps updating while the sweep runs.
 
 ### Changed
+- Parameter Sweep: a single **Stop** button, which interrupts at once.
+- Parameter Sweep: the bar to drag is as visible as in BLAST, and table values
+  are centred.
 - Recent files: each name takes the colour of its type tag.
 - Parameter Sweep: the additional-tool cards have icons, larger text and a
   hover effect.
@@ -52,6 +60,10 @@ adjustments).
   memory; same results, less time.
 
 ### Fixed
+- The check marks of Analysis and Results no longer show while an analysis or
+  parameter sweep is still running.
+- Much shorter freezes of the window while an analysis or parameter sweep
+  runs.
 - `secondary_variants.fa`: when several samples shared a secondary sequence, only
   one of them (which one depended on thread timing) got the `type=corrected`
   record. Every one of them now gets it.

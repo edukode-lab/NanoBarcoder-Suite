@@ -1163,6 +1163,18 @@ class SidebarWidget(QtWidgets.QWidget):
             refresh_style(btn)
         self._sync_icons()
 
+    def unmark_done(self, key):
+        """Drop the check of a step whose work is running again."""
+        if self._states.get(key) != "done":
+            return
+        self._states[key] = "pending"
+        btn = self._buttons[key]
+        if btn.property("state") != "active":
+            btn.setProperty("state", "pending")
+            refresh_style(btn)
+        self._refresh_item(key)
+        self._sync_icons()
+
     def mark_done(self, key):
         self._states[key] = "done"
         btn = self._buttons[key]
@@ -6901,9 +6913,38 @@ class MainWindow(QtWidgets.QMainWindow):
     def _analysis_active(self, value):
         """Also drives the animated icon of the Analysis item in the sidebar."""
         self.__dict__["_analysis_active_v"] = bool(value)
+        self._sync_ui_busy()
         sidebar = self.__dict__.get("_sidebar")
         if sidebar is not None:
+            if value:
+                self._unmark_results()
             sidebar.set_running("progress", bool(value))
+
+    @property
+    def _batch_running(self) -> bool:
+        return self.__dict__.get("_batch_running_v", False)
+
+    @_batch_running.setter
+    def _batch_running(self, value):
+        self.__dict__["_batch_running_v"] = bool(value)
+        if value:
+            self._unmark_results()
+        self._sync_ui_busy()
+
+    def _unmark_results(self):
+        sidebar = self.__dict__.get("_sidebar")
+        if sidebar is not None:
+            sidebar.unmark_done("progress")
+            sidebar.unmark_done("results")
+
+    def _mark_results_done(self):
+        """Check Analysis and Results; in a sweep, only when all of it ends."""
+        if not self._batch_running:
+            self._sidebar.mark_done("progress")
+            self._sidebar.mark_done("results")
+
+    def _sync_ui_busy(self):
+        ont_ui.set_busy(self._analysis_active or self._batch_running)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -7099,9 +7140,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self._panel_best_seq.bestSeqRequested.connect(self._start_best_seq)
         self._panel_blast.sendToBestSeq.connect(self._open_in_best_seq)
         self._panel_batch_sweep.sweepRequested.connect(self._start_batch_sweep)
-        self._panel_batch_sweep.stopRequested.connect(self._stop_batch_sweep)
         self._panel_batch_sweep.resumeRequested.connect(self._resume_batch_sweep)
-        self._panel_batch_sweep.stopNowRequested.connect(self._stop_batch_now)
+        self._panel_batch_sweep.stopRequested.connect(self._stop_batch_now)
         self._panel_batch_sweep.set_params_provider(self._panel_params.get_params)
         self._panel_results.resetRequested.connect(self._on_reset_analysis)
         self._topbar.languageChanged.connect(self._on_language_changed)
@@ -8272,16 +8312,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self._batch_index += 1
         self._run_next_batch_combo()
 
-    def _stop_batch_sweep(self):
-        if not self._batch_running:
-            return
-        self._batch_stop_requested = True
-        self._panel_batch_sweep.append_log(
-            "Stop requested — finishing the current combination, then stopping.")
-
     def _stop_batch_now(self):
-        """Abort the running combination right away (vs _stop_batch_sweep,
-        which lets it finish). Safe because the batch is resumable: the
+        """Stop button: abort the running combination right away. Safe because the batch is resumable: the
         aborted combination never reaches batch_progress.tsv and is re-run
         on resume."""
         if not self._batch_running:
@@ -8290,7 +8322,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if self._analysis_active:
             self._stop_analysis()   # ends in _abort_batch_sweep()
         else:
-            self._abort_batch_sweep("Stop now — finishing the sweep with the "
+            self._abort_batch_sweep("Stop — finishing the sweep with the "
                                     "combinations completed so far.")
 
     def _abort_batch_sweep(self, reason: str):
@@ -8299,8 +8331,7 @@ class MainWindow(QtWidgets.QMainWindow):
         combination without ever emitting analysisFinished, so the queue would
         wait on it forever and _batch_running would stay set — blocking any
         later batch and, worse, letting a future single run's analysisFinished
-        resume this dead queue. Unlike _stop_batch_sweep (which lets the
-        current combination finish), this ends the batch right away, still
+        resume this dead queue. This ends the batch right away, still
         deduplicating whatever combinations did complete."""
         if not self._batch_running:
             return
@@ -8319,7 +8350,7 @@ class MainWindow(QtWidgets.QMainWindow):
             pass
         self._batch_running = False
 
-        # A combination cut off mid-run (Stop now / Analysis Stop / Reset /
+        # A combination cut off mid-run (Stop / Analysis Stop / Reset /
         # app close) never got its n_filt: leave it out of the summary and the
         # merge, or it inflates N_runs_total in the dedup reports. Resume re-runs it.
         incomplete = [t for _f, t in self._batch_run_folders
@@ -8337,6 +8368,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self._panel_batch_sweep.set_progress(n_runs, n_total, finished=True)
         summary = {"outdir": self._batch_outdir, "n_runs": n_runs,
                    "n_total": n_total, "stopped": n_runs < n_total}
+        if n_runs:
+            self._mark_results_done()
         if n_runs:
             # Per-run breakdown: parameters + consensus_filtered.fa sequence count,
             # one row per analysis — clearer than digging through the log.
@@ -12865,7 +12898,6 @@ class MainWindow(QtWidgets.QMainWindow):
         except Exception as e:
             self._panel_progress.append_log(f"  Warning folder organization: {e}", "warn")
 
-        self._sidebar.mark_done("progress")
         self._panel_progress._stop_timer()   # freeze final screen time
         self._panel_progress._stop_btn.setEnabled(False)
         self._analysis_active = False
@@ -12875,7 +12907,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self._notify("Analysis completed",
                          f"{summary['qc_ok']} barcodes OK, {summary['unresolved']} "
                          f"unresolved ({summary['elapsed']})")
-        self._sidebar.mark_done("results")
+        self._mark_results_done()
         self.analysisFinished.emit()
 
     # ══════════════════════════════════════════════════════════════════════════
@@ -13839,8 +13871,7 @@ class MainWindow(QtWidgets.QMainWindow):
             # Populate results panel and navigate
             self._panel_results.populate(outpath, summary)
             self._panel_progress._stop_timer()
-            self._sidebar.mark_done("progress")
-            self._sidebar.mark_done("results")
+            self._mark_results_done()
             if not self._batch_running:
                 self._switch_panel("results")
         else:
@@ -13850,7 +13881,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self._panel_progress._stop_timer()
 
         if getattr(self, "_batch_stop_now", False):
-            reason = ("Stop now — current combination aborted; finishing the "
+            reason = ("Stop — current combination aborted; finishing the "
                       "sweep with the combinations completed so far.")
         else:
             reason = ("Current combination was stopped from the Analysis panel — "

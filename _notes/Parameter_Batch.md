@@ -53,6 +53,10 @@ batch's own output folder, all identifying runs by a short run number
   many runs (as two plain numbers, not `18/40`), and which run numbers
   (compressed as ranges, e.g. `1..12,15`) — deliberately using `..` instead
   of `-` so Excel doesn't read a value like `1-9` back as a date.
+- `batch_sequences_report.tsv` — one row per sequence of the merged FASTA:
+  `N_runs` (runs that gave exactly that sequence), `N_runs_sample` (runs where
+  the sample appeared) and which runs. Secondary variants have their own,
+  `batch_variants_sequences_report.tsv`.
 
 5- BLAST and Best Sequence stay manual steps — run them afterwards on that
 merged FASTA to pick the best sequence per sample.
@@ -90,11 +94,9 @@ combo-list config with just those combinations, offered for loading right
 away — into the Best Sequence folder. Same logic as the command-line
 `_utilities/batch_coverage_report.py`.
 
-**Stop vs Stop now:** *Stop* lets the combination in progress finish, then
-ends the batch. *Stop now* aborts it immediately (after a confirmation); its
-partial folder is left out of the summary and merge, and *Resume batch…*
-re-runs it later. Either way the final log line says how many of the
-combinations completed.
+**Stop:** after a confirmation, aborts the combination in progress and ends the
+sweep. Completed combinations are kept and merged; *Resume sweep…* runs the
+rest (the aborted one starts again from scratch).
 
 A batch of more than 15 combinations shows a warning (each one is a full
 analysis and can take a long time); above 200 the app asks for confirmation

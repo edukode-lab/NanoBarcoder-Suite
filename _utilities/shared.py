@@ -458,6 +458,16 @@ QDialog QDialogButtonBox QPushButton[default="true"]:hover {{
 # UTILITIES
 # ═══════════════════════════════════════════════════════════════════════════
 
+def style_splitter(splitter, tip: str):
+    """A visible bar to drag between the two parts of a vertical splitter."""
+    splitter.setHandleWidth(12)
+    splitter.setStyleSheet(
+        f"QSplitter::handle:vertical {{ background:{GRAY_LINE}; "
+        f"height:4px; margin:4px 20px; border-radius:2px; }}"
+        f"QSplitter::handle:vertical:hover {{ background:{BLUE_MID}; }}")
+    splitter.handle(1).setToolTip(tip)
+
+
 def group_box_style(titled: bool = True) -> str:
     """Style of the settings boxes of every panel: thin border, rounded
     corners and the title set into the top border."""

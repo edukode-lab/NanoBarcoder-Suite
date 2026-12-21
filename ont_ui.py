@@ -342,24 +342,35 @@ class _RoundTooltips(QtCore.QObject):
 _TOOLTIP_FILTER = []
 
 
-class _NoWheelEdits(QtCore.QObject):
-    """Stops the mouse wheel from changing spin boxes, combo boxes and
-    sliders, so scrolling a parameter page never edits the field under the
-    cursor.  The event is ignored rather than eaten, so Qt passes it on to
-    the parent scroll area and the page still scrolls."""
-
-    _TYPES = (QtWidgets.QAbstractSpinBox, QtWidgets.QComboBox, QtWidgets.QAbstractSlider)
-
-    def eventFilter(self, obj, event):
-        if (event.type() == QtCore.QEvent.Wheel
-                and isinstance(obj, self._TYPES)
-                and not isinstance(obj, QtWidgets.QScrollBar)):
-            event.ignore()
-            return True
-        return False
+def _ignore_wheel(self, event):
+    """Spin boxes, combo boxes and sliders ignore the mouse wheel, so scrolling
+    a parameter page never edits the field under the cursor. Ignored rather
+    than accepted: Qt passes it on to the parent, which still scrolls."""
+    event.ignore()
 
 
-_WHEEL_FILTER = []
+def _block_wheel_edits():
+    # Per class, not an app-wide event filter: a Python filter runs for every
+    # event in the application, and each call waits for the interpreter lock
+    # held by the consensus threads (window frozen for seconds).
+    for cls in (QtWidgets.QSpinBox, QtWidgets.QDoubleSpinBox, QtWidgets.QDateTimeEdit,
+                QtWidgets.QComboBox, QtWidgets.QSlider, QtWidgets.QDial):
+        cls.wheelEvent = _ignore_wheel
+
+
+def set_busy(busy: bool):
+    """While an analysis runs, drop the remaining app-wide filter (rounded
+    tooltips; Qt's own are shown meanwhile) to keep the window responsive."""
+    app = QtWidgets.QApplication.instance()
+    if app is None or not _TOOLTIP_FILTER:
+        return
+    tips = _TOOLTIP_FILTER[0]
+    app.removeEventFilter(tips)
+    if not busy:
+        app.installEventFilter(tips)
+    elif tips._mirror is not None:
+        tips._mirror.hide()
+
 
 
 def install_hooks():
@@ -368,9 +379,7 @@ def install_hooks():
     if app is not None and not _TOOLTIP_FILTER:
         _TOOLTIP_FILTER.append(_RoundTooltips(app))
         app.installEventFilter(_TOOLTIP_FILTER[0])
-    if app is not None and not _WHEEL_FILTER:
-        _WHEEL_FILTER.append(_NoWheelEdits(app))
-        app.installEventFilter(_WHEEL_FILTER[0])
+    _block_wheel_edits()
     QtWidgets.QWidget.setStyleSheet = _themed_set_ss
     QtWidgets.QTableWidgetItem.setBackground = _themed_set_bg
     QtWidgets.QTableWidgetItem.setForeground = _themed_set_fg

@@ -446,7 +446,8 @@ def dedup_consensus_filtered(run_folders: List[Tuple[str, str]],
                               out_fasta: str, out_report: str,
                               fasta_name: str = "consensus_filtered.fa",
                               sample_key=_sample_of,
-                              run_number: Dict[str, int] = None) -> dict:
+                              run_number: Dict[str, int] = None,
+                              out_sequences: str = None) -> dict:
     """Merge `fasta_name` (consensus_filtered.fa by default) from every run
     folder into one FASTA.
 
@@ -463,6 +464,9 @@ def dedup_consensus_filtered(run_folders: List[Tuple[str, str]],
     written once, with its original header untouched. A sample with distinct
     sequences across folders gets one record per distinct sequence, header
     suffixed with ";run<N>" of the run that first produced it.
+
+    out_sequences: optional report with one row per record of the FASTA: in
+    how many and in which runs that exact sequence came out.
     """
     if run_number is None:
         run_number = {tag: i + 1 for i, (_folder, tag) in enumerate(run_folders)}
@@ -482,6 +486,7 @@ def dedup_consensus_filtered(run_folders: List[Tuple[str, str]],
     n_collapsed = 0
     n_with_variants = 0
     n_sequences_written = 0
+    sequence_rows = []   # (sample, FASTA header, runs with it, runs of sample)
 
     os.makedirs(os.path.dirname(out_fasta), exist_ok=True)
     with open(out_fasta, "w", encoding="utf-8") as fh_fa, \
@@ -500,6 +505,14 @@ def dedup_consensus_filtered(run_folders: List[Tuple[str, str]],
             variants = list(seen.items())  # [(seq, (tag, header)), ...]
             run_nums = sorted({run_number[t] for t, _h, _s in entries})
 
+            runs_of: Dict[str, set] = {}
+            for tag, _h, seq in entries:
+                runs_of.setdefault(seq, set()).add(run_number[tag])
+            # Most reproducible first (ties keep run order).
+            for seq, (tag, header) in sorted(variants, key=lambda v: -len(runs_of[v[0]])):
+                written = header if len(variants) == 1 else f"{header};run{run_number[tag]}"
+                sequence_rows.append((sample, written, runs_of[seq], len(run_nums)))
+
             if len(variants) == 1:
                 n_collapsed += 1
                 _seq, (_tag, header) = variants[0]
@@ -513,6 +526,13 @@ def dedup_consensus_filtered(run_folders: List[Tuple[str, str]],
 
             fh_rep.write(f"{sample}\t{len(variants)}\t{len(run_nums)}\t{n_runs}\t"
                          f"{_compress_ranges(run_nums)}\n")
+
+    if out_sequences:
+        with open(out_sequences, "w", encoding="utf-8") as fh:
+            fh.write("Sample\tSequence\tN_runs\tN_runs_sample\tN_runs_total\tRuns\n")
+            for sample, header, runs, sample_runs in sequence_rows:
+                fh.write(f"{sample}\t{header}\t{len(runs)}\t{sample_runs}\t{n_runs}\t"
+                         f"{_compress_ranges(list(runs))}\n")
 
     # No sequence to merge (e.g. no run found any secondary variant): the
     # report is kept, but not an empty FASTA.
@@ -536,7 +556,9 @@ def merge_runs(run_folders: List[Tuple[str, str]], outdir: str,
     Parameter Sweep (at the end of a sweep) and "Merge existing runs" (run
     folders picked by hand):
       unique_consensus_filtered.fasta + batch_dedup_report.tsv
+        + batch_sequences_report.tsv
       unique_secondary_variants.fasta + batch_variants_dedup_report.tsv
+        + batch_variants_sequences_report.tsv
         (only from variant_folders: the runs with intra-sample variant
         detection on; run numbers still refer to the full run_folders list).
     Returns the consensus dedup stats, plus "variants" when merged.
@@ -545,7 +567,8 @@ def merge_runs(run_folders: List[Tuple[str, str]], outdir: str,
     summary = dedup_consensus_filtered(
         run_folders,
         os.path.join(outdir, "unique_consensus_filtered.fasta"),
-        os.path.join(outdir, "batch_dedup_report.tsv"))
+        os.path.join(outdir, "batch_dedup_report.tsv"),
+        out_sequences=os.path.join(outdir, "batch_sequences_report.tsv"))
     if variant_folders:
         summary["variants"] = dedup_consensus_filtered(
             variant_folders,
@@ -553,7 +576,8 @@ def merge_runs(run_folders: List[Tuple[str, str]], outdir: str,
             os.path.join(outdir, "batch_variants_dedup_report.tsv"),
             fasta_name="secondary_variants.fa",
             sample_key=variant_host_sample,
-            run_number=run_number)
+            run_number=run_number,
+            out_sequences=os.path.join(outdir, "batch_variants_sequences_report.tsv"))
     return summary
 
 

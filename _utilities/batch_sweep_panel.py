@@ -1,4 +1,5 @@
 from __future__ import annotations
+import json
 import os
 import time
 import datetime
@@ -98,7 +99,11 @@ CYAN_MID = "#9AD6E3"
 
 
 class _NumItem(QtWidgets.QTableWidgetItem):
-    """Table item that sorts by the number stored in Qt.UserRole."""
+    """Centred table item that sorts by the number stored in Qt.UserRole."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.setTextAlignment(QtCore.Qt.AlignCenter)
 
     def __lt__(self, other):
         a = self.data(QtCore.Qt.UserRole)
@@ -132,9 +137,9 @@ class _SweepCard(QtWidgets.QFrame):
         lay = QtWidgets.QVBoxLayout(self)
         lay.setContentsMargins(12, 8, 12, 8)
         lay.setSpacing(1)
-        self._title = make_label(title, size=13, color=TEXT_SEC)
-        self._value = make_label("—", size=22, bold=True, color=CYAN if accent else TEXT_PRI)
-        self._sub = make_label("", size=13, color=TEXT_HINT)
+        self._title = make_label(title, size=16, color=TEXT_SEC)
+        self._value = make_label("—", size=28, bold=True, color=CYAN if accent else TEXT_PRI)
+        self._sub = make_label("", size=15, color=TEXT_HINT)
         lay.addWidget(self._title)
         lay.addWidget(self._value)
         lay.addWidget(self._sub)
@@ -169,8 +174,6 @@ class _ToolCard(QtWidgets.QFrame):
     def __init__(self, title: str, subtitle: str, icon: str, parent=None):
         super().__init__(parent)
         self.setObjectName("tool_card")
-        # Only as tall as the text: spare height goes below the row.
-        self.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Maximum)
         self.setCursor(QtCore.Qt.PointingHandCursor)
         lay = QtWidgets.QVBoxLayout(self)
         lay.setContentsMargins(16, 16, 16, 16)
@@ -441,9 +444,8 @@ class _BestSeqFolderSlot(_CheckedFolderSlot):
 
 class BatchSweepPanel(QtWidgets.QWidget):
     sweepRequested = QtCore.pyqtSignal(str)   # path to the batch config file
-    stopRequested  = QtCore.pyqtSignal()
     resumeRequested = QtCore.pyqtSignal(str)  # path to an interrupted batch folder
-    stopNowRequested = QtCore.pyqtSignal()    # abort the running combination too
+    stopRequested  = QtCore.pyqtSignal()             # abort the sweep now
 
     _BTN_H = 40   # shared height for Load / Save buttons
 
@@ -512,6 +514,12 @@ class BatchSweepPanel(QtWidgets.QWidget):
         files = QtWidgets.QHBoxLayout()
         files.setSpacing(8)
         files.addStretch()
+        self._clear_btn = QtWidgets.QPushButton("Clear")
+        self._clear_btn.setObjectName("secondary_btn")
+        self._clear_btn.setToolTip("Start again: empty the parameters and the last results "
+                                   "shown here. Files on disk are kept.")
+        self._clear_btn.clicked.connect(self._clear_all)
+        files.addWidget(self._clear_btn)
         self._load_btn = QtWidgets.QPushButton("Import .cfg…")
         self._load_btn.setObjectName("secondary_btn")
         self._load_btn.clicked.connect(self._on_load_clicked)
@@ -950,6 +958,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._splitter.addWidget(self._bottom)
         self._splitter.setStretchFactor(0, 1)
         self._splitter.setStretchFactor(1, 0)
+        style_splitter(self._splitter, "Drag to resize the progress and log area")
         self._bottom.hide()
 
         self._runs = {}            # combination index -> state of its run
@@ -987,22 +996,11 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._stop_btn.setFixedWidth(120)
         self._stop_btn.hide()
         self._stop_btn.setToolTip(
-            "Finishes the combination currently running, then stops — it does "
-            "not abort it mid-run.")
-        self._stop_btn.clicked.connect(self.stopRequested)
+            "Aborts the combination currently running and ends the sweep. Completed "
+            "combinations are kept and merged; use Resume sweep… later to run the "
+            "rest (the aborted one is re-run from scratch).")
+        self._stop_btn.clicked.connect(self._on_stop_clicked)
         fl.addWidget(self._stop_btn)
-
-        self._stop_now_btn = QtWidgets.QPushButton("Stop now")
-        self._stop_now_btn.setObjectName("danger_btn")
-        self._stop_now_btn.setFixedHeight(44)
-        self._stop_now_btn.setFixedWidth(120)
-        self._stop_now_btn.hide()
-        self._stop_now_btn.setToolTip(
-            "Aborts the combination currently running right away. Combinations "
-            "already completed are kept and merged; use Resume sweep… later to "
-            "run the rest (the aborted one is re-run from scratch).")
-        self._stop_now_btn.clicked.connect(self._on_stop_now_clicked)
-        fl.addWidget(self._stop_now_btn)
 
         fl.addStretch()
 
@@ -1040,6 +1038,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
         used to warn about swept keys that cannot change the result."""
         self._params_provider = provider
         self._form.set_base_provider(provider)
+        self._restore_last_cfg()
 
     def set_live_mode(self, live: bool):
         """Sweeps run in Conventional mode only."""
@@ -1138,6 +1137,23 @@ class BatchSweepPanel(QtWidgets.QWidget):
         if path:
             self._import_cfg(path)
 
+    def _clear_all(self):
+        """Back to a freshly opened sweep; nothing on disk is touched."""
+        if self._running:
+            return
+        if self._runs_window is not None:
+            self._runs_window.close()      # brings the table back into the panel
+        self._form.set_sweep({})
+        self._clear_cfg()                  # closes a combination list, if any
+        self._runs, self._cur_idx, self._run_t0 = {}, None, None
+        self._runs_table.setRowCount(0)
+        self._log.clear()
+        self._log_toggle.setChecked(False)
+        self._last_outdir = ""
+        self._open_folder_btn.hide()
+        self._sweep_view.hide()
+        self._bottom.hide()
+
     def _on_cfg_text(self, text: str):
         """A .cfg dropped on the field: import it (or restore the previous one)."""
         text = text.strip()
@@ -1148,6 +1164,38 @@ class BatchSweepPanel(QtWidgets.QWidget):
     def _form_cfg() -> str:
         """Where the form's grid is written; a sweep runs it like any .cfg."""
         return os.path.join(_profiles_dir(), "sweep_form.cfg")
+
+    @staticmethod
+    def _last_cfg_note() -> str:
+        return os.path.join(_profiles_dir(), "sweep_last.json")
+
+    def _remember_cfg(self, path: str):
+        """Note what to load next time: a .cfg file, or "" for the form."""
+        if path and os.path.normcase(path) == os.path.normcase(self._form_cfg()):
+            path = ""
+        try:
+            with open(self._last_cfg_note(), "w", encoding="utf-8") as fh:
+                json.dump({"cfg": path}, fh)
+        except OSError:
+            pass                    # only a convenience
+
+    def _restore_last_cfg(self):
+        """Load the last configuration used. A file is read again, so edits
+        made to it are picked up; if it is gone, the form comes back."""
+        try:
+            with open(self._last_cfg_note(), encoding="utf-8") as fh:
+                path = str(json.load(fh).get("cfg", ""))
+        except (OSError, ValueError, AttributeError):
+            path = ""
+        for candidate in (path, self._form_cfg()):
+            if not candidate or not os.path.isfile(candidate):
+                continue
+            try:
+                load_batch_config(candidate)
+            except Exception:
+                continue            # no dialog while the app is starting
+            self._import_cfg(candidate)
+            return
 
     def _import_cfg(self, path: str) -> bool:
         """A grid fills the form; a combination list is shown read-only."""
@@ -1160,10 +1208,12 @@ class BatchSweepPanel(QtWidgets.QWidget):
             self._set_file_mode(False)
             self._form.set_sweep(sweep)
             self._on_form_changed()
+            self._remember_cfg(path)
             return True
         if not self._load_cfg(path):
             return False
         self._set_file_mode(True)
+        self._remember_cfg(path)
         return True
 
     def _set_file_mode(self, on: bool):
@@ -1186,6 +1236,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
             except OSError as e:
                 QtWidgets.QMessageBox.warning(self, "Could not save the sweep", str(e))
             else:
+                self._remember_cfg("")
                 if self._load_cfg(self._form_cfg()):
                     return
         self._reset_loaded()
@@ -1240,9 +1291,9 @@ class BatchSweepPanel(QtWidgets.QWidget):
         t.setRowCount(len(shown))
         t.setHorizontalHeaderLabels(["#"] + keys)
         for r, c in enumerate(shown):
-            t.setItem(r, 0, QtWidgets.QTableWidgetItem(str(r + 1)))
+            t.setItem(r, 0, _NumItem(str(r + 1)))
             for j, k in enumerate(keys, start=1):
-                item = QtWidgets.QTableWidgetItem(c.get(k, "(panel)"))
+                item = _NumItem(c.get(k, "(panel)"))
                 if k not in c:
                     item.setForeground(QtGui.QColor(TEXT_HINT))
                 t.setItem(r, j, item)
@@ -1395,16 +1446,16 @@ class BatchSweepPanel(QtWidgets.QWidget):
                 return
         self.sweepRequested.emit(self._cfg_path)
 
-    def _on_stop_now_clicked(self):
+    def _on_stop_clicked(self):
         reply = QtWidgets.QMessageBox.question(
-            self, "Stop now",
-            "Abort the combination currently running? Its partial output is "
-            "discarded; completed combinations are kept, and Resume sweep… "
-            "can run the rest later.",
+            self, "Stop sweep",
+            "Stop the sweep now? The combination currently running is discarded; "
+            "completed combinations are kept, and Resume sweep… can run the rest "
+            "later.",
             QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
             QtWidgets.QMessageBox.No)
         if reply == QtWidgets.QMessageBox.Yes:
-            self.stopNowRequested.emit()
+            self.stopRequested.emit()
 
     # ── Compare two runs ─────────────────────────────────────────────────
 
@@ -1625,7 +1676,12 @@ class BatchSweepPanel(QtWidgets.QWidget):
 
     def _build_tools(self, tools):
         """Row of cards (one per tool); clicking one opens its body below."""
-        row = QtWidgets.QHBoxLayout()
+        # The cards share the height of the tallest; the holder keeps the row
+        # from growing with the spare height of the page.
+        holder = QtWidgets.QWidget()
+        holder.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Maximum)
+        row = QtWidgets.QHBoxLayout(holder)
+        row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(10)
         self._tool_cards = []
         self._tool_bodies = []
@@ -1635,7 +1691,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
             row.addWidget(card, 1)
             self._tool_cards.append(card)
             self._tool_bodies.append(body)
-        self._layout.addLayout(row)
+        self._layout.addWidget(holder)
         for body in self._tool_bodies:
             self._layout.addWidget(body)
             body.hide()
@@ -1968,12 +2024,12 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._running = running
         self._sync_start_btn()
         self._load_btn.setEnabled(not running)
+        self._clear_btn.setEnabled(not running)
         self._cfg_export_btn.setEnabled(not running and self._form.isVisibleTo(self._cfg_box)
                                     and self._form.is_complete())
         self._form.setEnabled(not running)
         self._cfg_clear_btn.setEnabled(not running)
         self._stop_btn.setVisible(running)
-        self._stop_now_btn.setVisible(running)
         self._sync_merge_buttons()
         self._sync_cmp_btn()
         self._sync_cov_btn()
@@ -2054,7 +2110,8 @@ class BatchSweepPanel(QtWidgets.QWidget):
                 f"sequences across runs -> {summary.get('n_sequences_written', 0)} sequence(s)"
                 + (" written to unique_consensus_filtered.fasta "
                    if summary.get("n_sequences_written") else " (no FASTA written) ")
-                + "(see batch_dedup_report.tsv for the per-sample breakdown).")
+                + "(per sample: batch_dedup_report.tsv; runs behind each sequence: "
+                  "batch_sequences_report.tsv).")
         if "variants" in summary:
             v = summary["variants"]
             lines.append(

@@ -970,12 +970,7 @@ class _LogSplitter(QtWidgets.QSplitter):
         self.setChildrenCollapsible(False)
         self.setStretchFactor(0, 1)      # a taller window gives room to the top
         self.setStretchFactor(1, 0)
-        self.setHandleWidth(12)
-        self.setStyleSheet(
-            f"QSplitter::handle:vertical {{ background:{GRAY_LINE}; "
-            f"height:4px; margin:4px 20px; border-radius:2px; }}"
-            f"QSplitter::handle:vertical:hover {{ background:{BLUE_MID}; }}")
-        self.handle(1).setToolTip("Drag to resize the log")
+        style_splitter(self, "Drag to resize the log")
 
     def size_log_once(self):
         if self._sized or not self._log.isVisible():

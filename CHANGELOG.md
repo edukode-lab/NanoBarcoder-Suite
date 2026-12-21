@@ -20,6 +20,7 @@ adjustments).
   resizable window that keeps updating while the sweep runs.
 
 ### Changed
+- Switching between the light and dark theme is faster.
 - BLAST API Search: summary cards, one card per stage and a warning strip in
   place of the text log, which is now folded under **Detailed log**.
 - Best Sequence: the same summary view (identified, mismatches, no hit,

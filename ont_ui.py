@@ -529,16 +529,29 @@ def app_palette() -> QtGui.QPalette:
 def apply_theme(app: QtWidgets.QApplication, theme: str, base_css: str):
     """Switch theme live: app sheet, palette and every widget's own sheet."""
     _THEME[0] = theme if theme in TOKENS else "light"
-    # Fusion honours the palette everywhere (check boxes, group boxes,
-    # combo arrows), which the native Windows style ignores in dark mode.
-    if app.style().objectName().lower() != "fusion":
-        app.setStyle("Fusion")
-    app.setPalette(app_palette())
-    app.setStyleSheet(remap_css(base_css) + shell_css())
-    for w in app.allWidgets():
-        src = w.property(_SRC_PROP)
-        if src:
-            _orig_set_ss(w, remap_css(src))
+    # Order matters for speed: a widget's own sheet is much cheaper to replace
+    # while no app sheet is set, so the app sheet comes off first and goes back
+    # once, at the end. Painting waits until everything is in place.
+    frozen = [w for w in app.topLevelWidgets() if w.updatesEnabled()]
+    for w in frozen:
+        w.setUpdatesEnabled(False)
+    try:
+        app.setStyleSheet("")
+        # Fusion honours the palette everywhere (check boxes, group boxes,
+        # combo arrows), which the native Windows style ignores in dark mode.
+        # Checked with no app sheet set: with one, app.style() is Qt's style
+        # sheet wrapper, has no name, and Fusion would be rebuilt every time.
+        if app.style().objectName().lower() != "fusion":
+            app.setStyle("Fusion")
+        app.setPalette(app_palette())
+        for w in app.allWidgets():
+            src = w.property(_SRC_PROP)
+            if src:
+                _orig_set_ss(w, remap_css(src))
+        app.setStyleSheet(remap_css(base_css) + shell_css())
+    finally:
+        for w in frozen:
+            w.setUpdatesEnabled(True)
     for w in app.topLevelWidgets():
         set_dark_titlebar(w, _THEME[0] == "dark")
 

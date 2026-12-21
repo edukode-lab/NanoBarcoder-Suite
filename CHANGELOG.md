@@ -16,6 +16,8 @@ adjustments).
 ## [Unreleased]
 
 ### Added
+- Parameter Sweep: **Load last used** brings back the configuration of the last
+  sweep started.
 - Parameter Sweep and Merge: `batch_sequences_report.tsv` (and the one for
   secondary variants) lists, for each unique sequence, in how many and which
   runs it came out.

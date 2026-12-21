@@ -21,6 +21,7 @@ output/
 _profiles/*.json
 !_profiles/blast_config.example.json
 _profiles/sweep_form.cfg
+_profiles/sweep_last_run.cfg
 
 # ─── Local reference copy of the upstream original (kept for diffing only) ────
 original/

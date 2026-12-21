@@ -1,6 +1,7 @@
 from __future__ import annotations
 import json
 import os
+import shutil
 import time
 import datetime
 from typing import List
@@ -520,6 +521,11 @@ class BatchSweepPanel(QtWidgets.QWidget):
                                    "shown here. Files on disk are kept.")
         self._clear_btn.clicked.connect(self._clear_all)
         files.addWidget(self._clear_btn)
+        self._last_btn = QtWidgets.QPushButton("Load last used")
+        self._last_btn.setObjectName("secondary_btn")
+        self._last_btn.setToolTip("Load the configuration of the last sweep you started")
+        self._last_btn.clicked.connect(self._load_last_used)
+        files.addWidget(self._last_btn)
         self._load_btn = QtWidgets.QPushButton("Import .cfg…")
         self._load_btn.setObjectName("secondary_btn")
         self._load_btn.clicked.connect(self._on_load_clicked)
@@ -1057,6 +1063,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._sync_start_btn()
 
     def _sync_start_btn(self):
+        self._last_btn.setEnabled(not self._running and bool(self._used_cfg()))
         ok = (bool(self._cfg_path) and self._dataset_loaded
               and not self._running and not self._live)
         self._start_btn.setEnabled(ok)
@@ -1178,6 +1185,24 @@ class BatchSweepPanel(QtWidgets.QWidget):
                 json.dump({"cfg": path}, fh)
         except OSError:
             pass                    # only a convenience
+
+    @staticmethod
+    def _last_run_cfg() -> str:
+        """Copy of the configuration of the last sweep started."""
+        return os.path.join(_profiles_dir(), "sweep_last_run.cfg")
+
+    def _used_cfg(self) -> str:
+        """What "Load last used" loads: the last sweep started or, before the
+        first one, the form as last filled. "" when there is neither."""
+        for path in (self._last_run_cfg(), self._form_cfg()):
+            if os.path.isfile(path):
+                return path
+        return ""
+
+    def _load_last_used(self):
+        path = self._used_cfg()
+        if path:
+            self._import_cfg(path)
 
     def _restore_last_cfg(self):
         """Load the last configuration used. A file is read again, so edits
@@ -1444,6 +1469,11 @@ class BatchSweepPanel(QtWidgets.QWidget):
                 QtWidgets.QMessageBox.No)
             if reply != QtWidgets.QMessageBox.Yes:
                 return
+        try:
+            shutil.copyfile(self._cfg_path, self._last_run_cfg())
+        except (OSError, shutil.SameFileError):
+            pass                    # only a convenience
+        self._last_btn.setEnabled(bool(self._used_cfg()))
         self.sweepRequested.emit(self._cfg_path)
 
     def _on_stop_clicked(self):
@@ -2024,6 +2054,7 @@ class BatchSweepPanel(QtWidgets.QWidget):
         self._running = running
         self._sync_start_btn()
         self._load_btn.setEnabled(not running)
+        self._last_btn.setEnabled(not running and bool(self._used_cfg()))
         self._clear_btn.setEnabled(not running)
         self._cfg_export_btn.setEnabled(not running and self._form.isVisibleTo(self._cfg_box)
                                     and self._form.is_complete())
